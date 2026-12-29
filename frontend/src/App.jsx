@@ -22,6 +22,7 @@ import ApprovalsPage from './pages/ApprovalsPage';
 import DocumentsPage from './pages/DocumentsPage';
 import InvestigationPage from './pages/InvestigationPage';
 import BehaviourPage from './pages/BehaviourPage';
+import PreviewDashboardPage from './pages/PreviewDashboardPage';
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/preview" element={<PreviewDashboardPage />} />
 
             <Route
               element={

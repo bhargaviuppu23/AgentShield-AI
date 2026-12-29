@@ -1,7 +1,9 @@
 package com.agentshield.controller;
 
 import com.agentshield.enums.Permission;
+import com.agentshield.exception.BadRequestException;
 import com.agentshield.model.UploadedDocument;
+import com.agentshield.security.SecurityUtils;
 import com.agentshield.service.DocumentSecurityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,15 +38,18 @@ public class DocumentController {
     }
 
     @GetMapping
-    @Operation(summary = "Search and list uploaded documents with scan status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
+    @Operation(summary = "Search and list documents permitted for the authenticated user's role")
     public ResponseEntity<List<UploadedDocument>> list(
             @RequestParam(required = false) String query,
-            @RequestParam(required = false) Boolean unsafeOnly
+            @RequestParam(required = false) Boolean unsafeOnly,
+            Authentication auth
     ) {
-        return ResponseEntity.ok(documentService.search(query, unsafeOnly));
+        return ResponseEntity.ok(documentService.searchAuthorized(query, unsafeOnly, auth.getName(), SecurityUtils.primaryRole(auth)));
     }
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
     @Operation(summary = "Upload a supported text document, validate size/type, and scan for indirect prompt injection")
     public ResponseEntity<UploadedDocument> upload(
             @RequestParam("file") MultipartFile file,
@@ -60,9 +65,10 @@ public class DocumentController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "View document metadata, scan findings, content, and record access history")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
+    @Operation(summary = "View document metadata, scan findings, content (enforces allowedRoles & audits access)")
     public ResponseEntity<UploadedDocument> getById(@PathVariable String id, Authentication auth) {
-        return ResponseEntity.ok(documentService.getAndRecordView(id, auth.getName()));
+        return ResponseEntity.ok(documentService.getAuthorizedAndRecordView(id, auth.getName(), SecurityUtils.primaryRole(auth)));
     }
 
     @PutMapping("/{id}/permissions")
@@ -70,16 +76,22 @@ public class DocumentController {
     @Operation(summary = "Update document permission requirements (ADMIN only)")
     public ResponseEntity<UploadedDocument> updatePermissions(
             @PathVariable String id,
-            @RequestBody Map<String, Object> payload
+            @RequestBody Map<String, Object> payload,
+            Authentication auth
     ) {
-        Permission perm = payload.get("requiredPermission") != null
-                ? Permission.valueOf(String.valueOf(payload.get("requiredPermission")))
-                : null;
+        Permission perm = null;
+        if (payload.get("requiredPermission") != null) {
+            try {
+                perm = Permission.valueOf(String.valueOf(payload.get("requiredPermission")).trim().toUpperCase());
+            } catch (IllegalArgumentException ex) {
+                throw new BadRequestException("Invalid permission name.");
+            }
+        }
         @SuppressWarnings("unchecked")
         List<String> roles = payload.get("allowedRoles") instanceof List<?> list
                 ? list.stream().map(String::valueOf).toList()
                 : null;
-        return ResponseEntity.ok(documentService.updatePermissions(id, perm, roles));
+        return ResponseEntity.ok(documentService.updatePermissions(id, perm, roles, auth.getName()));
     }
 
     @DeleteMapping("/{id}")

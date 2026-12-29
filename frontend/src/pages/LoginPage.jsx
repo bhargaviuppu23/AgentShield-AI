@@ -143,6 +143,12 @@ const LoginPage = () => {
               Create Account
             </Link>
           </p>
+
+          <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-subtle)', textAlign: 'center' }}>
+            <Link to="/preview" className="btn btn-secondary btn-sm" style={{ width: '100%' }}>
+              Preview Dashboard UI (No Database Required)
+            </Link>
+          </div>
         </div>
       </div>
     </div>

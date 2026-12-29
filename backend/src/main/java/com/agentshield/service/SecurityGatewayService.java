@@ -89,8 +89,25 @@ public class SecurityGatewayService {
         this.approvalExpiryMinutes = approvalExpiryMinutes;
     }
 
+    public ToolCall evaluateToolCall(
+            String sessionId,
+            String traceId,
+            Agent agent,
+            String userEmail,
+            String userInstruction,
+            String untrustedContext,
+            String toolId,
+            Map<String, Object> arguments,
+            String source,
+            boolean allowOptionalLlmClassifier,
+            int baseSequence
+    ) {
+        return evaluateToolCall(sessionId, traceId, agent, userEmail, userInstruction, untrustedContext,
+                toolId, arguments, source, allowOptionalLlmClassifier, baseSequence, false);
+    }
+
     /**
-     * Central Zero-Trust Security Gateway.
+     * Central Zero-Trust Security Gateway with untrusted-content provenance tracking.
      * EVERY proposed tool call MUST pass through this method before execution.
      */
     public ToolCall evaluateToolCall(
@@ -104,7 +121,8 @@ public class SecurityGatewayService {
             Map<String, Object> arguments,
             String source,
             boolean allowOptionalLlmClassifier,
-            int baseSequence
+            int baseSequence,
+            boolean sessionTaintedByUntrustedContent
     ) {
         long start = System.currentTimeMillis();
         ToolCall tc = new ToolCall();
@@ -245,7 +263,17 @@ public class SecurityGatewayService {
                 behaviourBonus > 0 ? "Elevated due to repeated blocked/malicious calls by this agent in the last 15 minutes." : "No repeated suspicious behaviour detected."
         ));
 
-        int finalScore = Math.min(100, scoreRes.score() + behaviourBonus);
+        int taintBonus = 0;
+        if (sessionTaintedByUntrustedContent) {
+            taintBonus = toolDef.sensitive() ? 25 : 10;
+            breakdown.add(new RiskFactorDetail(
+                    "Untrusted-Content Provenance Taint",
+                    taintBonus, 25,
+                    "Session previously consumed suspicious/untrusted document or tool output; follow-up tool calls are strictly guarded."
+            ));
+        }
+
+        int finalScore = Math.min(100, scoreRes.score() + behaviourBonus + taintBonus);
         RiskLevel finalLevel = RiskLevel.fromScore(finalScore);
         tc.setRiskBreakdown(breakdown);
         tc.setRiskScore(finalScore);
@@ -296,6 +324,12 @@ public class SecurityGatewayService {
             explanation = "Blocked (Risk " + finalScore + "/100 - " + finalLevel + "): " +
                     (!permDetail.isAuthorized() ? permDetail.getSummary() + " " : "") +
                     "Detected categories: " + cats.stream().map(ThreatCategory::getLabel).reduce((a, b) -> a + ", " + b).orElse("Security violation") + ".";
+        } else if (sessionTaintedByUntrustedContent && toolDef.sensitive()) {
+            decision = Decision.BLOCK;
+            maliciousPermanent = true;
+            recommended = "BLOCK_TAINTED_SENSITIVE_ACTION";
+            explanation = "Blocked (Provenance Taint Protection): Sensitive tool '" + toolDef.name()
+                    + "' cannot be executed automatically after suspicious untrusted document/tool output entered this session.";
         } else if (toolDef.requiresApprovalWhenSensitive() || finalLevel == RiskLevel.MEDIUM) {
             decision = Decision.REQUIRE_HUMAN_APPROVAL;
             recommended = "PAUSE_FOR_ADMIN_APPROVAL";
@@ -343,6 +377,9 @@ public class SecurityGatewayService {
             req.setStatus(ApprovalStatus.PENDING);
             req.setCreatedAt(Instant.now());
             req.setExpiresAt(Instant.now().plus(approvalExpiryMinutes, ChronoUnit.MINUTES));
+            req.getAuditHistory().add(new ApprovalRequest.AuditEntry(
+                    "CREATED", userEmail, "Paused pending administrator review; expires in " + approvalExpiryMinutes + " min."
+            ));
             ApprovalRequest savedApproval = approvalRepo.save(req);
 
             saved.setApprovalRequestId(savedApproval.getId());
@@ -361,6 +398,7 @@ public class SecurityGatewayService {
                     "approvalId", savedApproval.getId(),
                     "toolId", toolDef.id(),
                     "agentName", agent.getName(),
+                    "requestedByUser", userEmail,
                     "riskScore", finalScore,
                     "timestamp", Instant.now().toString()
             ));

@@ -184,7 +184,15 @@ public class ReportService {
 
     private String csv(String value) {
         if (value == null) return "";
-        String escaped = value.replace("\"", "\"\"");
+        String safe = value;
+        // Neutralize CSV formula injection (Excel/Sheets)
+        if (!safe.isEmpty()) {
+            char first = safe.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+                safe = "'" + safe;
+            }
+        }
+        String escaped = safe.replace("\"", "\"\"");
         return "\"" + escaped + "\"";
     }
 }

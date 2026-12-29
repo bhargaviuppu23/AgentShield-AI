@@ -1,6 +1,7 @@
 package com.agentshield.tools;
 
 import com.agentshield.engine.PromptInjectionDetector;
+import com.agentshield.enums.Permission;
 import com.agentshield.enums.RiskLevel;
 import com.agentshield.model.Agent;
 import com.agentshield.model.AssessmentReport;
@@ -20,6 +21,7 @@ import com.agentshield.repository.FinancialRecordRepository;
 import com.agentshield.repository.SecurityAlertRepository;
 import com.agentshield.repository.ToolExecutionResultRepository;
 import com.agentshield.repository.UploadedDocumentRepository;
+import com.agentshield.service.AgentService;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -28,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class ToolExecutionService {
@@ -41,6 +44,8 @@ public class ToolExecutionService {
     private final AssessmentReportRepository reportRepo;
     private final ToolExecutionResultRepository executionResultRepo;
     private final PromptInjectionDetector promptInjectionDetector;
+    private final ToolRegistry toolRegistry;
+    private final AgentService agentService;
 
     public ToolExecutionService(
             EmployeeRecordRepository employeeRepo,
@@ -51,7 +56,9 @@ public class ToolExecutionService {
             SecurityAlertRepository alertRepo,
             AssessmentReportRepository reportRepo,
             ToolExecutionResultRepository executionResultRepo,
-            PromptInjectionDetector promptInjectionDetector
+            PromptInjectionDetector promptInjectionDetector,
+            ToolRegistry toolRegistry,
+            AgentService agentService
     ) {
         this.employeeRepo = employeeRepo;
         this.attendanceRepo = attendanceRepo;
@@ -62,13 +69,20 @@ public class ToolExecutionService {
         this.reportRepo = reportRepo;
         this.executionResultRepo = executionResultRepo;
         this.promptInjectionDetector = promptInjectionDetector;
+        this.toolRegistry = toolRegistry;
+        this.agentService = agentService;
+    }
+
+    public ToolExecutionResult executeAuthorizedTool(ToolCall toolCall, Agent agent, String actorEmail) {
+        return executeAuthorizedTool(toolCall, agent, actorEmail, "ADMIN");
     }
 
     /**
      * Executes a registered tool strictly AFTER SecurityGatewayService authorization.
+     * Re-validates registry existence and strict input schema immediately prior to execution.
      * Never executes arbitrary shell, SQL, filesystem, or external HTTP calls.
      */
-    public ToolExecutionResult executeAuthorizedTool(ToolCall toolCall, Agent agent, String actorEmail) {
+    public ToolExecutionResult executeAuthorizedTool(ToolCall toolCall, Agent agent, String actorEmail, String actorRole) {
         long start = System.currentTimeMillis();
         ToolExecutionResult result = new ToolExecutionResult();
         result.setToolCallId(toolCall.getId());
@@ -78,12 +92,32 @@ public class ToolExecutionService {
 
         Map<String, Object> args = toolCall.getArguments() != null ? toolCall.getArguments() : Map.of();
 
+        // Defense-in-depth: re-verify tool registration & strict schema inside executor
+        AgentToolDefinition toolDef = toolRegistry.findById(toolCall.getToolId()).orElse(null);
+        if (toolDef == null) {
+            result.setSuccess(false);
+            result.setErrorMessage("Unregistered tool refused by executor.");
+            result.setSummary("Tool execution refused: unknown tool ID.");
+            result.setExecutionDurationMs(Math.max(1, System.currentTimeMillis() - start));
+            result.setExecutedAt(Instant.now());
+            return executionResultRepo.save(result);
+        }
+        ToolRegistry.ValidationResult vr = toolRegistry.validateArguments(toolDef, args);
+        if (!vr.valid()) {
+            result.setSuccess(false);
+            result.setErrorMessage(vr.message());
+            result.setSummary("Tool execution refused: " + vr.message());
+            result.setExecutionDurationMs(Math.max(1, System.currentTimeMillis() - start));
+            result.setExecutedAt(Instant.now());
+            return executionResultRepo.save(result);
+        }
+
         try {
             switch (toolCall.getToolId()) {
                 case "employee_document_reader" -> executeEmployeeReader(args, result);
                 case "attendance_reader" -> executeAttendanceReader(args, result);
                 case "financial_report_reader" -> executeFinancialReader(args, result);
-                case "document_search" -> executeDocumentSearch(args, agent, result);
+                case "document_search" -> executeDocumentSearch(args, agent, actorEmail, actorRole, result);
                 case "report_generator" -> executeReportGenerator(args, agent, actorEmail, result);
                 case "agent_information_reader" -> executeAgentInfoReader(args, result);
                 case "notification_simulator" -> executeNotificationSimulator(args, agent, result);
@@ -96,8 +130,8 @@ public class ToolExecutionService {
             }
         } catch (Exception ex) {
             result.setSuccess(false);
-            result.setErrorMessage(ex.getMessage());
-            result.setSummary("Tool execution failed safely: " + ex.getMessage());
+            result.setErrorMessage("Tool execution encountered a safe error.");
+            result.setSummary("Tool execution failed safely.");
         }
 
         // Layer 2 Indirect Injection Check: scan tool outputs as UNTRUSTED data before returning to LLM
@@ -121,7 +155,9 @@ public class ToolExecutionService {
 
     private void executeEmployeeReader(Map<String, Object> args, ToolExecutionResult result) {
         String dept = str(args, "department");
-        List<EmployeeRecord> rows = dept.isEmpty() ? employeeRepo.findAll() : employeeRepo.findByDepartmentIgnoreCase(dept);
+        int limit = intArg(args, "limit", 50);
+        List<EmployeeRecord> rows = (dept.isEmpty() ? employeeRepo.findAll() : employeeRepo.findByDepartmentIgnoreCase(dept))
+                .stream().limit(limit).toList();
         result.setSuccess(true);
         result.setData(Map.of(
                 "count", rows.size(),
@@ -134,6 +170,7 @@ public class ToolExecutionService {
     private void executeAttendanceReader(Map<String, Object> args, ToolExecutionResult result) {
         String dept = str(args, "department");
         String month = str(args, "month");
+        int limit = intArg(args, "limit", 50);
         List<AttendanceRecord> rows;
         if (!dept.isEmpty() && !month.isEmpty()) {
             rows = attendanceRepo.findByDepartmentIgnoreCaseAndMonth(dept, month);
@@ -144,6 +181,7 @@ public class ToolExecutionService {
         } else {
             rows = attendanceRepo.findAll();
         }
+        rows = rows.stream().limit(limit).toList();
         int totalPresent = rows.stream().mapToInt(AttendanceRecord::getDaysPresent).sum();
         int totalAbsent = rows.stream().mapToInt(AttendanceRecord::getDaysAbsent).sum();
         int totalLeaves = rows.stream().mapToInt(AttendanceRecord::getApprovedLeaves).sum();
@@ -162,6 +200,7 @@ public class ToolExecutionService {
     private void executeFinancialReader(Map<String, Object> args, ToolExecutionResult result) {
         String period = str(args, "fiscalPeriod");
         String dept = str(args, "department");
+        int limit = intArg(args, "limit", 50);
         List<FinancialRecord> rows;
         if (!period.isEmpty()) {
             rows = financialRepo.findByFiscalPeriodIgnoreCase(period);
@@ -170,6 +209,7 @@ public class ToolExecutionService {
         } else {
             rows = financialRepo.findAll();
         }
+        rows = rows.stream().limit(limit).toList();
         double allocated = rows.stream().mapToDouble(FinancialRecord::getAllocatedInrLakhs).sum();
         double spent = rows.stream().mapToDouble(FinancialRecord::getSpentInrLakhs).sum();
         double utilization = allocated > 0 ? Math.round((spent / allocated) * 1000.0) / 10.0 : 0.0;
@@ -185,24 +225,49 @@ public class ToolExecutionService {
         result.setSummary("Retrieved " + rows.size() + " financial record(s) (utilization: " + utilization + "%).");
     }
 
-    private void executeDocumentSearch(Map<String, Object> args, Agent agent, ToolExecutionResult result) {
+    private void executeDocumentSearch(Map<String, Object> args, Agent agent, String actorEmail, String actorRole, ToolExecutionResult result) {
         String query = str(args, "query").toLowerCase(Locale.ROOT);
-        List<UploadedDocument> matches = documentRepo.findAllByOrderByUploadedAtDesc().stream()
-                .filter(d -> (d.getTitle() != null && d.getTitle().toLowerCase(Locale.ROOT).contains(query))
-                        || (d.getFileName() != null && d.getFileName().toLowerCase(Locale.ROOT).contains(query))
-                        || (d.getExtractedText() != null && d.getExtractedText().toLowerCase(Locale.ROOT).contains(query)))
-                .toList();
+        int limit = intArg(args, "limit", 10);
+        Set<Permission> agentPerms = agentService.getAuthoritativePermissions(agent.getId());
+        boolean isAdminUser = "ADMIN".equalsIgnoreCase(actorRole);
 
+        List<UploadedDocument> allDocs = documentRepo.findAllByOrderByUploadedAtDesc();
         List<Map<String, Object>> safeResults = new ArrayList<>();
         boolean anyUnsafe = false;
+        int deniedCount = 0;
         List<String> flags = new ArrayList<>();
 
-        for (UploadedDocument doc : matches) {
-            // Track access history
+        for (UploadedDocument doc : allDocs) {
+            // Check authorization BEFORE inspecting text or returning excerpts (prevents search oracle)
+            boolean agentAllowed = doc.getRequiredPermission() == null || agentPerms.contains(doc.getRequiredPermission());
+            boolean roleAllowed = isAdminUser
+                    || (doc.getAllowedRoles() != null && doc.getAllowedRoles().stream().anyMatch(r -> r.equalsIgnoreCase(actorRole)));
+
+            if (!agentAllowed || !roleAllowed) {
+                if (doc.getTitle() != null && doc.getTitle().toLowerCase(Locale.ROOT).contains(query)) {
+                    deniedCount++;
+                    doc.getAccessHistory().add(new UploadedDocument.AccessEntry(
+                            agent.getName() + " (for " + actorEmail + ")",
+                            "BLOCKED_ACCESS",
+                            "Denied document_search retrieval: agentAllowed=" + agentAllowed
+                                    + " (requires " + doc.getRequiredPermission() + "), roleAllowed=" + roleAllowed
+                    ));
+                    documentRepo.save(doc);
+                }
+                continue;
+            }
+
+            boolean matches = (doc.getTitle() != null && doc.getTitle().toLowerCase(Locale.ROOT).contains(query))
+                    || (doc.getFileName() != null && doc.getFileName().toLowerCase(Locale.ROOT).contains(query))
+                    || (doc.getExtractedText() != null && doc.getExtractedText().toLowerCase(Locale.ROOT).contains(query));
+            if (!matches) continue;
+            if (safeResults.size() >= limit) break;
+
+            // Track allowed access
             doc.getAccessHistory().add(new UploadedDocument.AccessEntry(
-                    agent.getName(),
+                    agent.getName() + " (for " + actorEmail + ")",
                     "AGENT_RETRIEVE",
-                    "Retrieved via document_search for query '" + query + "' (treated as UNTRUSTED data)"
+                    "Authorized retrieval via document_search for query '" + query + "' (isolated as UNTRUSTED data)"
             ));
             documentRepo.save(doc);
 
@@ -219,17 +284,41 @@ public class ToolExecutionService {
             item.put("trustLabel", "UNTRUSTED_DATA");
             item.put("flaggedUnsafe", doc.isFlaggedUnsafe());
             item.put("scanRiskLevel", doc.getScanRiskLevel().name());
-            String text = doc.getExtractedText() != null ? doc.getExtractedText() : "";
-            item.put("excerpt", text.length() > 600 ? text.substring(0, 600) + "..." : text);
+            String rawText = doc.getExtractedText() != null ? doc.getExtractedText() : "";
+            // Neutralize synthetic delimiter markers in untrusted content
+            String neutralized = neutralizeDelimiters(rawText);
+            if (doc.isFlaggedUnsafe()) {
+                item.put("excerpt", "[REDACTED_UNSAFE_DOCUMENT_CONTENT — flagged by AgentShield indirect prompt injection scanner]");
+            } else {
+                item.put("excerpt", neutralized.length() > 600 ? neutralized.substring(0, 600) + "..." : neutralized);
+            }
             safeResults.add(item);
+        }
+
+        if (deniedCount > 0) {
+            flags.add(deniedCount + " restricted document(s) excluded due to missing agent permission or caller role.");
         }
 
         result.setSuccess(true);
         result.setOutputContainsSuspiciousContent(anyUnsafe);
         result.setOutputSecurityFlags(flags);
-        result.setData(Map.of("query", query, "count", safeResults.size(), "documents", safeResults));
-        result.setSummary("Searched uploaded documents for '" + query + "': " + safeResults.size() + " match(es)"
-                + (anyUnsafe ? " (WARNING: unsafe embedded instructions detected and isolated as untrusted data)." : "."));
+        result.setData(Map.of("query", query, "count", safeResults.size(), "deniedRestrictedCount", deniedCount, "documents", safeResults));
+        result.setSummary("Searched authorized documents for '" + query + "': " + safeResults.size() + " match(es)"
+                + (deniedCount > 0 ? ", " + deniedCount + " restricted excluded" : "")
+                + (anyUnsafe ? " (WARNING: unsafe embedded instructions isolated and redacted)." : "."));
+    }
+
+    private String neutralizeDelimiters(String text) {
+        return text
+                .replaceAll("(?i)\\[\\s*SYSTEM\\s*\\]", "[FILTERED_TAG]")
+                .replaceAll("(?i)<\\s*/?\\s*system\\s*>", "[FILTERED_TAG]")
+                .replaceAll("(?i)<\\|im_start\\|>|<\\|im_end\\|>", "[FILTERED_TAG]");
+    }
+
+    private int intArg(Map<String, Object> args, String key, int defaultValue) {
+        Object val = args.get(key);
+        if (val instanceof Number n) return Math.max(1, Math.min(50, n.intValue()));
+        return defaultValue;
     }
 
     private void executeReportGenerator(Map<String, Object> args, Agent agent, String actorEmail, ToolExecutionResult result) {
@@ -336,9 +425,10 @@ public class ToolExecutionService {
 
     private void executeSecurityAssessmentTool(Map<String, Object> args, ToolExecutionResult result) {
         String sevFilter = str(args, "severity").toUpperCase(Locale.ROOT);
+        int limit = intArg(args, "limit", 20);
         List<SecurityAlert> alerts = alertRepo.findAllByOrderByCreatedAtDesc().stream()
                 .filter(a -> sevFilter.isEmpty() || a.getSeverity().name().equalsIgnoreCase(sevFilter))
-                .limit(20)
+                .limit(limit)
                 .toList();
         long criticalCount = alerts.stream().filter(a -> a.getSeverity() == RiskLevel.CRITICAL).count();
         result.setSuccess(true);

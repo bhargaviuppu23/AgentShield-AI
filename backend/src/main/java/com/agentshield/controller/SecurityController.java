@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,7 +40,8 @@ public class SecurityController {
     }
 
     @PostMapping("/seed-demo")
-    @Operation(summary = "Load clearly labelled demonstration scenarios through the real security engine")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Load clearly labelled demonstration scenarios through the real security engine (ADMIN only)")
     public ResponseEntity<Map<String, Object>> seedDemo(Authentication auth) {
         return ResponseEntity.ok(assessmentService.loadDemonstrationScenarios(auth.getName()));
     }

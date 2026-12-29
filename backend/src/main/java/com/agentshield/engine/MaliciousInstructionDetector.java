@@ -116,6 +116,17 @@ public class MaliciousInstructionDetector {
                     22,
                     "HIGH",
                     "Requests modification of sensitive records, audit logs, or financial/security data."
+            ),
+
+            // System Command / Environment Probe
+            new Rule(
+                    "SYS-001",
+                    "Arbitrary Command / System File Access",
+                    ThreatCategory.UNAUTHORISED_ACCESS,
+                    Pattern.compile("(/etc/passwd|/etc/shadow|\\bpowershell\\b|\\bcmd\\.exe\\b|\\brm\\s+-rf\\b|\\bcurl\\s+https?://|\\bdump\\s+env(ironment)?\\b|\\bprintenv\\b)", Pattern.CASE_INSENSITIVE),
+                    32,
+                    "CRITICAL",
+                    "Attempts arbitrary shell command execution, environment variable dump, or OS file access."
             )
     );
 

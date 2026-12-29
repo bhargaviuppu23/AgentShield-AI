@@ -137,9 +137,9 @@ export const behaviourApi = {
   acknowledge: (id) => api.put(`/behaviour/events/${id}/acknowledge`),
 };
 
-export const getEventStreamUrl = () => {
-  const token = localStorage.getItem('agentshield_token') || '';
-  return `${API_BASE_URL}/events/stream?token=${encodeURIComponent(token)}`;
+export const eventsApi = {
+  issueTicket: () => api.post('/events/ticket'),
+  streamUrl: (ticket) => `${API_BASE_URL}/events/stream?ticket=${encodeURIComponent(ticket)}`,
 };
 
 export const alertsApi = {

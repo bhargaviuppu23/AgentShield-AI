@@ -19,8 +19,23 @@ Autonomous AI agents interact with confidential data, external services, and org
 - **Document Security Workspace (`/documents`)**: Upload validation (UTF-8 text formats, 5 MB limit), indirect prompt injection scanning, document permissions, search, and access history.
 - **Attack Replay & Incident Investigation (`/investigation`)**: Ordered, filterable step-by-step timelines for sessions and gateway decisions.
 - **Agent Behaviour Monitoring (`/behaviour`)**: Explainable rule-based and statistical frequency anomaly detection over real MongoDB `tool_calls` history (with evidence).
-- **Real-Time SSE Feed**: Live event stream on `/api/events/stream`.
+- **Real-Time SSE Feed (Hardened)**: Ticket-authenticated event stream (`POST /api/events/ticket` → single-use 30s opaque `?ticket=...` on `/api/events/stream`). **Zero JWTs ever appear in URLs**, and delivered events are role-scoped.
 - **Preserved Core Platform**: Authentication & RBAC (BCrypt + JWT), AI Agent CRUD, Agent Simulator, Deep Security Analysis, 10-permission RBAC matrix (`READ_SECURITY_LOGS` added), Activity Monitoring, Security Alerts, PDF/CSV Reports, and 22+8 Scenario Testing Lab.
+
+## Phase 1 Security Hardening Summary
+- **API Authorization (`SecurityConfig` + `@PreAuthorize`)**: `anyRequest().denyAll()` default posture, security response headers (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`), `ADMIN`-only enforcement on agent CRUD, permissions, demo seeding, approval approve/reject, document permissions/delete, and user management; owner-scoped session/approval/tool-call visibility for `SECURITY_ANALYST`.
+- **Document Access Controls**: Role filtering enforced **before** search matching (prevents search-oracle leakage), strict upload filename sanitization + category/role allowlists, direct read checks throwing `403` with `DENIED_ACCESS` audit trail + security alert, and agent `document_search` verifying both `requiredPermission` and caller role while quarantining unsafe content.
+- **Strict Tool Validation (`ToolRegistry`)**: Default-deny unknown argument rejection (`additionalProperties: false`), strict data-type checks (`string`, `integer`, `number`, `boolean`), enum/regex allowlists (`month`, `fiscalPeriod`, `channel`, `department`, `reportType`, `status`, `severity`), per-argument string length limits, numeric bounds (`limit` `1–50`), and null-byte/traversal filtering.
+- **Prompt Injection & Provenance Taint**: Zero-width obfuscation stripping, expanded delimiter/jailbreak/shell-probe rules (`PI-006`, `PI-007`, `SYS-001`), delimiter neutralization in tool excerpts, and cross-turn `taintedByUntrustedContent` provenance tracking that blocks follow-up sensitive tool calls after suspicious tool output enters a session.
+- **Atomic Approval Workflow (`ApprovalService`)**: Conditional atomic `PENDING → EXECUTING` transition via MongoDB `findAndModify` (preventing TOCTOU duplicate execution, returning HTTP `409`), expiry enforcement, re-validation of active agent, permissions, strict schema, and prompt-injection/policy checks before executing once, plus full `auditHistory`.
+- **CSV Formula Injection Protection**: Report CSV exports neutralize leading `=`, `+`, `-`, `@`, `\t`, `\r` characters.
+
+## Running Security Tests
+```bash
+cd backend
+mvn test
+```
+Runs `SecurityAssessmentEngineTest`, `TestingLabScenariosVerificationTest`, `SecurityGatewayAndToolsTest`, and `Phase1SecurityHardeningTest`.
 
 ## Technology Stack
 - **Frontend**: React 18, Vite, React Router, Axios, Recharts, Lucide React, jsPDF

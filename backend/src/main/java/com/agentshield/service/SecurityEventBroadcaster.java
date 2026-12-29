@@ -12,34 +12,67 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Service
 public class SecurityEventBroadcaster {
 
-    private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
+    private record Subscriber(SseEmitter emitter, String userEmail, String role) {}
+
+    private final List<Subscriber> subscribers = new CopyOnWriteArrayList<>();
 
     public SseEmitter subscribe() {
-        SseEmitter emitter = new SseEmitter(180_000L); // 3 min; browser EventSource auto-reconnects
-        emitters.add(emitter);
-        emitter.onCompletion(() -> emitters.remove(emitter));
-        emitter.onTimeout(() -> emitters.remove(emitter));
-        emitter.onError(e -> emitters.remove(emitter));
+        return subscribe("system", "ADMIN");
+    }
+
+    public SseEmitter subscribe(String userEmail, String role) {
+        SseEmitter emitter = new SseEmitter(180_000L); // 3 min; client requests new single-use ticket on reconnect
+        Subscriber sub = new Subscriber(emitter, userEmail, role);
+        subscribers.add(sub);
+        emitter.onCompletion(() -> subscribers.remove(sub));
+        emitter.onTimeout(() -> subscribers.remove(sub));
+        emitter.onError(e -> subscribers.remove(sub));
         try {
             emitter.send(SseEmitter.event()
                     .name("connected")
-                    .data(Map.of("message", "Connected to AgentShield live event stream", "timestamp", Instant.now().toString())));
+                    .data(Map.of(
+                            "message", "Connected to AgentShield authenticated event stream",
+                            "role", role,
+                            "timestamp", Instant.now().toString()
+                    )));
         } catch (IOException e) {
-            emitters.remove(emitter);
+            subscribers.remove(sub);
         }
         return emitter;
     }
 
     public void broadcast(String eventType, Map<String, Object> payload) {
-        if (emitters.isEmpty()) return;
-        for (SseEmitter emitter : emitters) {
+        if (subscribers.isEmpty()) return;
+        for (Subscriber sub : subscribers) {
+            if (!isAuthorizedForEvent(sub, eventType, payload)) {
+                continue;
+            }
             try {
-                emitter.send(SseEmitter.event()
+                sub.emitter().send(SseEmitter.event()
                         .name(eventType)
                         .data(payload));
             } catch (Exception ex) {
-                emitters.remove(emitter);
+                subscribers.remove(sub);
             }
         }
+    }
+
+    private boolean isAuthorizedForEvent(Subscriber sub, String eventType, Map<String, Object> payload) {
+        if ("ADMIN".equalsIgnoreCase(sub.role())) {
+            return true;
+        }
+        if ("SECURITY_ANALYST".equalsIgnoreCase(sub.role())) {
+            // Approval events are restricted to ADMIN or the requester who initiated them
+            if ("approval_pending".equals(eventType) || "approval_resolved".equals(eventType)) {
+                Object requester = payload.get("requestedByUser");
+                return requester != null && String.valueOf(requester).equalsIgnoreCase(sub.userEmail());
+            }
+            // Analysts may subscribe to security monitoring events
+            return "tool_call".equals(eventType)
+                    || "security_alert".equals(eventType)
+                    || "behaviour_anomaly".equals(eventType)
+                    || "document_flagged".equals(eventType);
+        }
+        return false;
     }
 }

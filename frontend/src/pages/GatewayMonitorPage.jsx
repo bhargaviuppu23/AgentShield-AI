@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ShieldHalf, Play, Radio, RefreshCw, Wrench, CheckCircle2 } from 'lucide-react';
-import { agentsApi, gatewayApi, getEventStreamUrl, extractErrorMessage } from '../services/api';
+import { agentsApi, gatewayApi, eventsApi, extractErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import LoadingState from '../components/LoadingState';
 import { badgeClass, formatDateTime, riskColor, truncate } from '../utils/format';
@@ -48,23 +48,55 @@ const GatewayMonitorPage = () => {
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
-  // Real Server-Sent Events subscription
+  // Authenticated SSE subscription using short-lived single-use opaque ticket (NO JWT in URL)
   useEffect(() => {
-    const es = new EventSource(getEventStreamUrl());
-    es.addEventListener('connected', () => setSseConnected(true));
-    const pushEvent = (type) => (e) => {
+    let cancelled = false;
+    let es = null;
+    let reconnectTimer = null;
+
+    const connect = async () => {
       try {
-        const data = JSON.parse(e.data);
-        setLiveEvents((prev) => [{ type, data, receivedAt: new Date().toISOString() }, ...prev].slice(0, 12));
-        loadAll();
-      } catch {}
+        const res = await eventsApi.issueTicket();
+        if (cancelled) return;
+        const ticket = res.data?.ticket;
+        if (!ticket) return;
+
+        es = new EventSource(eventsApi.streamUrl(ticket));
+        es.addEventListener('connected', () => setSseConnected(true));
+        const pushEvent = (type) => (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            setLiveEvents((prev) => [{ type, data, receivedAt: new Date().toISOString() }, ...prev].slice(0, 12));
+            loadAll();
+          } catch {}
+        };
+        es.addEventListener('tool_call', pushEvent('TOOL_CALL'));
+        es.addEventListener('security_alert', pushEvent('ALERT'));
+        es.addEventListener('approval_pending', pushEvent('APPROVAL'));
+        es.addEventListener('approval_resolved', pushEvent('APPROVAL'));
+        es.addEventListener('behaviour_anomaly', pushEvent('ANOMALY'));
+        es.addEventListener('document_flagged', pushEvent('DOCUMENT'));
+        es.onerror = () => {
+          setSseConnected(false);
+          if (es) { es.close(); es = null; }
+          if (!cancelled) {
+            reconnectTimer = setTimeout(connect, 5000);
+          }
+        };
+      } catch {
+        setSseConnected(false);
+        if (!cancelled) {
+          reconnectTimer = setTimeout(connect, 8000);
+        }
+      }
     };
-    es.addEventListener('tool_call', pushEvent('TOOL_CALL'));
-    es.addEventListener('security_alert', pushEvent('ALERT'));
-    es.addEventListener('approval_pending', pushEvent('APPROVAL'));
-    es.addEventListener('behaviour_anomaly', pushEvent('ANOMALY'));
-    es.onerror = () => setSseConnected(false);
-    return () => es.close();
+
+    connect();
+    return () => {
+      cancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (es) es.close();
+    };
   }, [loadAll]);
 
   const handleDirectTest = async (e) => {

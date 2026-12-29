@@ -3,11 +3,13 @@ package com.agentshield.controller;
 import com.agentshield.dto.ApprovalNoteRequest;
 import com.agentshield.enums.ApprovalStatus;
 import com.agentshield.model.ApprovalRequest;
+import com.agentshield.security.SecurityUtils;
 import com.agentshield.service.ApprovalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,15 +35,32 @@ public class ApprovalController {
     }
 
     @GetMapping
-    @Operation(summary = "List approval requests (auto-expires stale pending items)")
-    public ResponseEntity<List<ApprovalRequest>> list(@RequestParam(required = false) ApprovalStatus status) {
-        return ResponseEntity.ok(approvalService.listAll(status));
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
+    @Operation(summary = "List approval requests (ADMIN sees all; analyst sees only own requested approvals)")
+    public ResponseEntity<List<ApprovalRequest>> list(
+            @RequestParam(required = false) ApprovalStatus status,
+            Authentication auth
+    ) {
+        List<ApprovalRequest> all = approvalService.listAll(status);
+        if (SecurityUtils.isAdmin(auth)) {
+            return ResponseEntity.ok(all);
+        }
+        String email = auth.getName();
+        return ResponseEntity.ok(all.stream()
+                .filter(r -> r.getRequestedByUser() != null && r.getRequestedByUser().equalsIgnoreCase(email))
+                .toList());
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Inspect single approval request")
-    public ResponseEntity<ApprovalRequest> getById(@PathVariable String id) {
-        return ResponseEntity.ok(approvalService.getById(id));
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
+    @Operation(summary = "Inspect single approval request (ADMIN or requester only)")
+    public ResponseEntity<ApprovalRequest> getById(@PathVariable String id, Authentication auth) {
+        ApprovalRequest req = approvalService.getById(id);
+        if (!SecurityUtils.isAdmin(auth)
+                && (req.getRequestedByUser() == null || !req.getRequestedByUser().equalsIgnoreCase(auth.getName()))) {
+            throw new AccessDeniedException("You do not have permission to view this approval request.");
+        }
+        return ResponseEntity.ok(req);
     }
 
     @PostMapping("/{id}/approve")

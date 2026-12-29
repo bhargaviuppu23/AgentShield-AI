@@ -7,7 +7,9 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Document(collection = "approval_requests")
@@ -61,6 +63,33 @@ public class ApprovalRequest {
 
     private Instant decidedAt;
 
+    private List<AuditEntry> auditHistory = new ArrayList<>();
+
+    public static class AuditEntry {
+        private String action; // CREATED | PERMISSION_REVALIDATED | POLICY_REVALIDATED | LOCKED_FOR_EXECUTION | APPROVED | EXECUTED | EXECUTION_FAILED | REJECTED | EXPIRED | DENIED_DUPLICATE | DENIED_MALICIOUS
+        private String actor;
+        private String note;
+        private Instant timestamp;
+
+        public AuditEntry() {}
+
+        public AuditEntry(String action, String actor, String note) {
+            this.action = action;
+            this.actor = actor;
+            this.note = note;
+            this.timestamp = Instant.now();
+        }
+
+        public String getAction() { return action; }
+        public void setAction(String action) { this.action = action; }
+        public String getActor() { return actor; }
+        public void setActor(String actor) { this.actor = actor; }
+        public String getNote() { return note; }
+        public void setNote(String note) { this.note = note; }
+        public Instant getTimestamp() { return timestamp; }
+        public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }
+    }
+
     public ApprovalRequest() {
         this.createdAt = Instant.now();
     }
@@ -107,4 +136,6 @@ public class ApprovalRequest {
     public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
     public Instant getDecidedAt() { return decidedAt; }
     public void setDecidedAt(Instant decidedAt) { this.decidedAt = decidedAt; }
+    public List<AuditEntry> getAuditHistory() { return auditHistory; }
+    public void setAuditHistory(List<AuditEntry> auditHistory) { this.auditHistory = auditHistory; }
 }

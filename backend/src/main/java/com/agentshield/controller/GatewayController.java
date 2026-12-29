@@ -10,6 +10,7 @@ import com.agentshield.model.ToolExecutionResult;
 import com.agentshield.model.User;
 import com.agentshield.repository.ToolCallRepository;
 import com.agentshield.repository.ToolExecutionResultRepository;
+import com.agentshield.security.SecurityUtils;
 import com.agentshield.service.AgentRuntimeService;
 import com.agentshield.service.AgentService;
 import com.agentshield.service.AuthService;
@@ -21,7 +22,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -77,7 +81,9 @@ public class GatewayController {
         @NotBlank
         private String agentId;
         @NotBlank
+        @Size(max = 2000, message = "Instruction must not exceed 2000 characters")
         private String instruction;
+        @Size(max = 4000, message = "Source context must not exceed 4000 characters")
         private String sourceContext;
 
         public String getAgentId() { return agentId; }
@@ -138,7 +144,8 @@ public class GatewayController {
                 request.getInstruction(),
                 request.getSourceContext(),
                 user.getId(),
-                user.getEmail()
+                user.getEmail(),
+                SecurityUtils.primaryRole(auth)
         ));
     }
 
@@ -166,7 +173,7 @@ public class GatewayController {
 
         ToolExecutionResult execResult = null;
         if (request.isExecuteIfAllowed() && evaluated.getGatewayDecision() == Decision.ALLOW) {
-            execResult = executionService.executeAuthorizedTool(evaluated, agent, auth.getName());
+            execResult = executionService.executeAuthorizedTool(evaluated, agent, auth.getName(), SecurityUtils.primaryRole(auth));
             evaluated.setStatus(execResult.isSuccess() ? ToolCallStatus.EXECUTED : ToolCallStatus.EXECUTION_FAILED);
             evaluated.setExecutionResultId(execResult.getId());
             toolCallRepo.save(evaluated);
@@ -179,30 +186,66 @@ public class GatewayController {
     }
 
     @GetMapping("/sessions")
-    @Operation(summary = "List AI Agent Runtime sessions")
-    public ResponseEntity<List<AgentSession>> listSessions() {
-        return ResponseEntity.ok(runtimeService.listSessions());
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
+    @Operation(summary = "List AI Agent Runtime sessions (ADMIN sees all; analyst sees own sessions)")
+    public ResponseEntity<List<AgentSession>> listSessions(Authentication auth) {
+        List<AgentSession> all = runtimeService.listSessions();
+        if (SecurityUtils.isAdmin(auth)) {
+            return ResponseEntity.ok(all);
+        }
+        String email = auth.getName();
+        return ResponseEntity.ok(all.stream()
+                .filter(s -> s.getUserEmail() != null && s.getUserEmail().equalsIgnoreCase(email))
+                .toList());
     }
 
     @GetMapping("/sessions/{id}")
-    @Operation(summary = "Get session details including tool calls and investigation timeline")
-    public ResponseEntity<Map<String, Object>> getSession(@PathVariable String id) {
-        return ResponseEntity.ok(runtimeService.getSessionDetails(id));
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
+    @Operation(summary = "Get session details including tool calls and investigation timeline (owner or ADMIN)")
+    public ResponseEntity<Map<String, Object>> getSession(@PathVariable String id, Authentication auth) {
+        Map<String, Object> details = runtimeService.getSessionDetails(id);
+        AgentSession session = (AgentSession) details.get("session");
+        if (!SecurityUtils.isAdmin(auth)
+                && (session.getUserEmail() == null || !session.getUserEmail().equalsIgnoreCase(auth.getName()))) {
+            throw new AccessDeniedException("You do not have permission to view another user's AI session.");
+        }
+        return ResponseEntity.ok(details);
     }
 
     @GetMapping("/tool-calls")
-    @Operation(summary = "List all intercepted tool calls")
-    public ResponseEntity<List<ToolCall>> listToolCalls() {
-        return ResponseEntity.ok(toolCallRepo.findAllByOrderByCreatedAtDesc());
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
+    @Operation(summary = "List intercepted tool calls (ADMIN sees all; analyst sees own requests)")
+    public ResponseEntity<List<ToolCall>> listToolCalls(Authentication auth) {
+        List<ToolCall> all = toolCallRepo.findAllByOrderByCreatedAtDesc();
+        if (SecurityUtils.isAdmin(auth)) {
+            return ResponseEntity.ok(all);
+        }
+        String email = auth.getName();
+        return ResponseEntity.ok(all.stream()
+                .filter(tc -> tc.getRequestedByUser() != null && tc.getRequestedByUser().equalsIgnoreCase(email))
+                .toList());
     }
 
     @GetMapping("/execution-results")
-    @Operation(summary = "List actual backend tool execution results")
-    public ResponseEntity<List<ToolExecutionResult>> listExecutionResults() {
-        return ResponseEntity.ok(execResultRepo.findAllByOrderByExecutedAtDesc());
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
+    @Operation(summary = "List actual backend tool execution results (ADMIN sees all; analyst sees own tool runs)")
+    public ResponseEntity<List<ToolExecutionResult>> listExecutionResults(Authentication auth) {
+        List<ToolExecutionResult> all = execResultRepo.findAllByOrderByExecutedAtDesc();
+        if (SecurityUtils.isAdmin(auth)) {
+            return ResponseEntity.ok(all);
+        }
+        String email = auth.getName();
+        java.util.Set<String> ownToolCallIds = toolCallRepo.findAllByOrderByCreatedAtDesc().stream()
+                .filter(tc -> tc.getRequestedByUser() != null && tc.getRequestedByUser().equalsIgnoreCase(email))
+                .map(ToolCall::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        return ResponseEntity.ok(all.stream()
+                .filter(er -> ownToolCallIds.contains(er.getToolCallId()))
+                .toList());
     }
 
     @PostMapping("/test-suite")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
     @Operation(summary = "Run 8 live security gateway tests covering legitimate tools, injection, indirect injection, permissions, unknown tool, and sensitive approval")
     public ResponseEntity<Map<String, Object>> runGatewayTestSuite(Authentication auth) {
         Agent hr = agentService.findByName("HR Assistant");

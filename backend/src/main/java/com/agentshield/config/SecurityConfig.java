@@ -45,6 +45,11 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentTypeOptions(c -> {})
+                        .frameOptions(f -> f.deny())
+                        .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, authEx) -> {
                             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -60,9 +65,24 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/health", "/api/auth/login", "/api/auth/register").permitAll()
+                        // SSE endpoint validates a short-lived single-use opaque ticket inside the controller
+                        .requestMatchers(HttpMethod.GET, "/api/events/stream").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        // Explicit role-based boundaries (defense-in-depth alongside @PreAuthorize)
+                        .requestMatchers("/api/users/preferences").authenticated()
+                        .requestMatchers("/api/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/agents").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/agents/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/agents/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/agents/**").hasRole("ADMIN")
+                        .requestMatchers("/api/security/seed-demo").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/approvals/*/approve", "/api/approvals/*/reject").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/interactions/*/approve", "/api/interactions/*/reject").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/documents/*/permissions").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/documents/**").hasRole("ADMIN")
+                        .requestMatchers("/api/investigation/**", "/api/behaviour/**", "/api/reports/**").hasAnyRole("ADMIN", "SECURITY_ANALYST")
                         .requestMatchers("/api/**").authenticated()
-                        .anyRequest().permitAll()
+                        .anyRequest().denyAll()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

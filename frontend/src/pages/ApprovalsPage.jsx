@@ -135,6 +135,21 @@ const ApprovalsPage = () => {
                     <Clock size={12} /> Decided by <strong>{req.decidedBy || 'System'}</strong> at {formatDateTime(req.decidedAt)} — {req.decisionNote}
                   </div>
                 )}
+
+                {(req.auditHistory || []).length > 0 && (
+                  <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border-muted)' }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>
+                      Approval Audit Trail ({req.auditHistory.length})
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                      {req.auditHistory.map((h, i) => (
+                        <div key={i} className="mono" style={{ fontSize: 10.5, color: 'var(--text-secondary)' }}>
+                          [{formatDateTime(h.timestamp)}] <strong>{h.action}</strong> ({h.actor}): {h.note}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

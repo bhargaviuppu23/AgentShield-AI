@@ -7,6 +7,7 @@ import com.agentshield.service.InvestigationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +19,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/investigation")
+@PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
 @Tag(name = "Attack Investigation", description = "Step-by-step timeline replay for suspicious sessions and gateway decisions")
 public class InvestigationController {
 

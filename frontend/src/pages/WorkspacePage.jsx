@@ -233,8 +233,11 @@ const WorkspacePage = () => {
               <div className="panel">
                 <div className="panel-header" style={{ marginBottom: 10 }}>
                   <div className="panel-title"><Bot size={16} color="var(--accent-cyan)" /> 1. AI Agent Response</div>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <span className="badge badge-purple mono" style={{ fontSize: 9.5 }}>{session.provider}/{session.model}</span>
+                    {session.taintedByUntrustedContent && (
+                      <span className="badge badge-critical" style={{ fontSize: 9.5 }}>TAINTED PROVENANCE</span>
+                    )}
                     <span className={badgeClass(session.maxRiskLevel)}>Max Risk: {session.maxRiskScore}</span>
                   </div>
                 </div>

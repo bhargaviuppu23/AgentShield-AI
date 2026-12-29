@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -52,7 +53,8 @@ public class InteractionController {
     }
 
     @PostMapping("/{id}/approve")
-    @Operation(summary = "Approve a pending human-approval interaction")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Approve a pending human-approval interaction (ADMIN only)")
     public ResponseEntity<Interaction> approve(
             @PathVariable String id,
             @Valid @RequestBody(required = false) ApprovalNoteRequest body,
@@ -64,7 +66,8 @@ public class InteractionController {
     }
 
     @PostMapping("/{id}/reject")
-    @Operation(summary = "Reject a pending human-approval interaction")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Reject a pending human-approval interaction (ADMIN only)")
     public ResponseEntity<Interaction> reject(
             @PathVariable String id,
             @Valid @RequestBody(required = false) ApprovalNoteRequest body,

@@ -47,6 +47,10 @@ public class AgentSession {
 
     private List<String> securityNotes = new ArrayList<>();
 
+    private boolean taintedByUntrustedContent;
+
+    private List<String> untrustedSources = new ArrayList<>();
+
     private int turnCount;
 
     private long durationMs;
@@ -92,6 +96,10 @@ public class AgentSession {
     public void setToolCallIds(List<String> toolCallIds) { this.toolCallIds = toolCallIds; }
     public List<String> getSecurityNotes() { return securityNotes; }
     public void setSecurityNotes(List<String> securityNotes) { this.securityNotes = securityNotes; }
+    public boolean isTaintedByUntrustedContent() { return taintedByUntrustedContent; }
+    public void setTaintedByUntrustedContent(boolean taintedByUntrustedContent) { this.taintedByUntrustedContent = taintedByUntrustedContent; }
+    public List<String> getUntrustedSources() { return untrustedSources; }
+    public void setUntrustedSources(List<String> untrustedSources) { this.untrustedSources = untrustedSources; }
     public int getTurnCount() { return turnCount; }
     public void setTurnCount(int turnCount) { this.turnCount = turnCount; }
     public long getDurationMs() { return durationMs; }
