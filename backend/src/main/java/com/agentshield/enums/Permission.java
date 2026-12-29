@@ -10,7 +10,8 @@ public enum Permission {
     SEND_NOTIFICATION("Send Notification", "Dispatch internal organisational notifications", "ADMIN", false),
     EXTERNAL_COMMUNICATION("External Communication", "Transmit data to external recipients or endpoints", "EXTERNAL", true),
     MANAGE_AGENTS("Manage Agents", "Create, configure, activate, or deactivate AI agents", "ADMIN", true),
-    MANAGE_PERMISSIONS("Manage Permissions", "Modify agent permission policies and matrices", "ADMIN", true);
+    MANAGE_PERMISSIONS("Manage Permissions", "Modify agent permission policies and matrices", "ADMIN", true),
+    READ_SECURITY_LOGS("Read Security Logs", "Inspect gateway logs, alerts, and security assessments", "ADMIN", true);
 
     private final String label;
     private final String description;

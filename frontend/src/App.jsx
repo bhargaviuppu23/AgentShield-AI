@@ -16,6 +16,12 @@ import AlertsPage from './pages/AlertsPage';
 import ReportsPage from './pages/ReportsPage';
 import TestingLabPage from './pages/TestingLabPage';
 import SettingsPage from './pages/SettingsPage';
+import WorkspacePage from './pages/WorkspacePage';
+import GatewayMonitorPage from './pages/GatewayMonitorPage';
+import ApprovalsPage from './pages/ApprovalsPage';
+import DocumentsPage from './pages/DocumentsPage';
+import InvestigationPage from './pages/InvestigationPage';
+import BehaviourPage from './pages/BehaviourPage';
 
 function App() {
   return (
@@ -35,6 +41,12 @@ function App() {
             >
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/workspace" element={<WorkspacePage />} />
+              <Route path="/gateway" element={<GatewayMonitorPage />} />
+              <Route path="/approvals" element={<ApprovalsPage />} />
+              <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/investigation" element={<InvestigationPage />} />
+              <Route path="/behaviour" element={<BehaviourPage />} />
               <Route path="/agents" element={<AgentsPage />} />
               <Route path="/simulator" element={<SimulatorPage />} />
               <Route path="/analysis" element={<SecurityAnalysisPage />} />

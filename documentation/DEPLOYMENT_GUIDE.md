@@ -20,6 +20,11 @@
    - `MONGODB_URI` = your MongoDB Atlas URI
    - `JWT_SECRET` = strong random secret (minimum 32 characters)
    - `FRONTEND_URL` = your deployed Vercel URL (e.g. `https://agentshield-ai.vercel.app`)
+   - `AI_PROVIDER` = `gemini`
+   - `GEMINI_API_KEY` = your Google AI Studio Gemini API key (enables live tool-using AI runtime + optional contextual threat classifier)
+   - `GEMINI_MODEL` = `gemini-2.0-flash` (optional override)
+   - `ENABLE_LLM_CLASSIFIER` = `true`
+   - `APPROVAL_EXPIRY_MINUTES` = `60`
    - Optional: `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME`
 6. Set **Health Check Path** to `/api/health`.
 7. Deploy and confirm `GET https://<render-url>/api/health` returns `{ "status": "UP" }`.

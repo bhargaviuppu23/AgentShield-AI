@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -43,6 +44,20 @@ public class GlobalExceptionHandler {
             fieldErrors.put(err.getField(), err.getDefaultMessage());
         }
         return build(HttpStatus.BAD_REQUEST, "Validation failed", fieldErrors);
+    }
+
+    @ExceptionHandler(LlmUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleLlmUnavailable(LlmUnavailableException ex) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("provider", ex.getProvider());
+        details.put("fallbackAvailable", true);
+        details.put("fallbackEndpoint", "/api/security/analyze");
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), details);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleMaxUpload(MaxUploadSizeExceededException ex) {
+        return build(HttpStatus.PAYLOAD_TOO_LARGE, "File exceeds the maximum allowed upload size of 5 MB.", null);
     }
 
     @ExceptionHandler(Exception.class)

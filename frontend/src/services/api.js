@@ -93,7 +93,53 @@ export const dashboardApi = {
   threatDistribution: () => api.get('/dashboard/threat-distribution'),
   agentActivity: () => api.get('/dashboard/agent-activity'),
   timeline: () => api.get('/dashboard/timeline'),
+  toolActivity: () => api.get('/dashboard/tool-activity'),
   activity: () => api.get('/dashboard/activity'),
+};
+
+export const gatewayApi = {
+  status: () => api.get('/gateway/status'),
+  tools: () => api.get('/gateway/tools'),
+  execute: (payload) => api.post('/gateway/execute', payload),
+  evaluateTool: (payload) => api.post('/gateway/evaluate-tool', payload),
+  sessions: () => api.get('/gateway/sessions'),
+  sessionDetails: (id) => api.get(`/gateway/sessions/${id}`),
+  toolCalls: () => api.get('/gateway/tool-calls'),
+  executionResults: () => api.get('/gateway/execution-results'),
+  runTestSuite: () => api.post('/gateway/test-suite'),
+};
+
+export const approvalsApi = {
+  list: (status) => api.get('/approvals', { params: status ? { status } : {} }),
+  get: (id) => api.get(`/approvals/${id}`),
+  approve: (id, note) => api.post(`/approvals/${id}/approve`, { note }),
+  reject: (id, note) => api.post(`/approvals/${id}/reject`, { note }),
+};
+
+export const documentsApi = {
+  list: (params) => api.get('/documents', { params }),
+  get: (id) => api.get(`/documents/${id}`),
+  upload: (formData) => api.post('/documents/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
+  updatePermissions: (id, payload) => api.put(`/documents/${id}/permissions`, payload),
+  remove: (id) => api.delete(`/documents/${id}`),
+};
+
+export const investigationApi = {
+  traces: (params) => api.get('/investigation/traces', { params }),
+  timeline: (traceId) => api.get(`/investigation/traces/${traceId}`),
+};
+
+export const behaviourApi = {
+  events: () => api.get('/behaviour/events'),
+  baselines: () => api.get('/behaviour/baselines'),
+  acknowledge: (id) => api.put(`/behaviour/events/${id}/acknowledge`),
+};
+
+export const getEventStreamUrl = () => {
+  const token = localStorage.getItem('agentshield_token') || '';
+  return `${API_BASE_URL}/events/stream?token=${encodeURIComponent(token)}`;
 };
 
 export const alertsApi = {

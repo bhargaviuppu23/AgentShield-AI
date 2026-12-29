@@ -3,7 +3,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Shield, LayoutDashboard, Bot, Terminal, SearchCheck, KeyRound,
   Activity, Bell, FileText, FlaskConical, Settings, LogOut,
-  Search, Menu, X, ChevronDown, UserCheck
+  Search, Menu, X, ChevronDown, UserCheck, Sparkles, ShieldHalf,
+  ClipboardCheck, FileSearch, GitBranch, Radar
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { alertsApi } from '../services/api';
@@ -11,6 +12,12 @@ import { badgeClass, formatDateTime, truncate } from '../utils/format';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/workspace', label: 'AI Agent Workspace', icon: Sparkles },
+  { to: '/gateway', label: 'Gateway & Tool Monitor', icon: ShieldHalf },
+  { to: '/approvals', label: 'Approval Centre', icon: ClipboardCheck },
+  { to: '/documents', label: 'Document Security', icon: FileSearch },
+  { to: '/investigation', label: 'Attack Investigation', icon: GitBranch },
+  { to: '/behaviour', label: 'Behaviour Monitoring', icon: Radar },
   { to: '/agents', label: 'AI Agents', icon: Bot },
   { to: '/simulator', label: 'Agent Simulator', icon: Terminal },
   { to: '/analysis', label: 'Security Analysis', icon: SearchCheck },
@@ -24,6 +31,12 @@ const NAV_ITEMS = [
 
 const PAGE_TITLES = {
   '/dashboard': 'Security Operations Dashboard',
+  '/workspace': 'AI Agent Runtime Workspace',
+  '/gateway': 'Security Gateway & Tool Monitor',
+  '/approvals': 'Human-in-the-Loop Approval Centre',
+  '/documents': 'Document Security Workspace',
+  '/investigation': 'Attack Replay & Incident Investigation',
+  '/behaviour': 'Agent Behaviour Monitoring',
   '/agents': 'Autonomous AI Agents',
   '/simulator': 'Agent Simulator',
   '/analysis': 'Security Analysis Engine',

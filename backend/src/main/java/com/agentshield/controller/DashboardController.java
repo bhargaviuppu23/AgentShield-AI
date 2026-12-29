@@ -57,4 +57,10 @@ public class DashboardController {
     public ResponseEntity<List<Map<String, Object>>> timeline() {
         return ResponseEntity.ok(dashboardService.getTimeline());
     }
+
+    @GetMapping("/tool-activity")
+    @Operation(summary = "Get per-tool gateway decision breakdown")
+    public ResponseEntity<List<Map<String, Object>>> toolActivity() {
+        return ResponseEntity.ok(dashboardService.getToolExecutionActivity());
+    }
 }

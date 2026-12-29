@@ -41,17 +41,19 @@ const DashboardPage = () => {
   const [riskDist, setRiskDist] = useState([]);
   const [threatDist, setThreatDist] = useState([]);
   const [agentActivity, setAgentActivity] = useState([]);
+  const [toolActivity, setToolActivity] = useState([]);
   const [timeline, setTimeline] = useState([]);
   const [recent, setRecent] = useState({ recentInteractions: [], recentAlerts: [] });
 
   const loadAll = useCallback(async () => {
     setError('');
     try {
-      const [s, r, t, a, tl, act] = await Promise.all([
+      const [s, r, t, a, ta, tl, act] = await Promise.all([
         dashboardApi.stats(),
         dashboardApi.riskDistribution(),
         dashboardApi.threatDistribution(),
         dashboardApi.agentActivity(),
+        dashboardApi.toolActivity(),
         dashboardApi.timeline(),
         dashboardApi.activity(),
       ]);
@@ -59,6 +61,7 @@ const DashboardPage = () => {
       setRiskDist(r.data || []);
       setThreatDist(t.data || []);
       setAgentActivity(a.data || []);
+      setToolActivity(ta.data || []);
       setTimeline(tl.data || []);
       setRecent(act.data || { recentInteractions: [], recentAlerts: [] });
     } catch (err) {
@@ -88,15 +91,15 @@ const DashboardPage = () => {
   if (loading) return <LoadingState message="Fetching live security metrics from MongoDB..." />;
 
   const kpis = [
-    { label: 'Total AI Agents', value: stats?.totalAgents ?? 0, icon: Bot, accent: '#06e6ff', hint: 'Monitored agents' },
-    { label: 'Total Interactions', value: stats?.totalInteractions ?? 0, icon: Activity, accent: '#3b82f6', hint: 'Evaluated requests' },
-    { label: 'Safe Interactions', value: stats?.safeInteractions ?? 0, icon: ShieldCheck, accent: '#10b981', hint: 'Decision: ALLOW' },
-    { label: 'Blocked Interactions', value: stats?.blockedInteractions ?? 0, icon: ShieldX, accent: '#ef4444', hint: 'Decision: BLOCK' },
-    { label: 'Pending Approvals', value: stats?.pendingHumanApprovals ?? 0, icon: Clock, accent: '#f59e0b', hint: 'Human review queue' },
-    { label: 'Critical Threats', value: stats?.criticalThreats ?? 0, icon: AlertOctagon, accent: '#f43f5e', hint: 'Risk score 80–100' },
+    { label: 'Active AI Agents', value: stats?.activeAgents ?? stats?.totalAgents ?? 0, icon: Bot, accent: '#06e6ff', hint: `${stats?.totalAgents ?? 0} total registered` },
+    { label: 'Total AI Interactions', value: stats?.totalInteractions ?? 0, icon: Activity, accent: '#3b82f6', hint: `${stats?.actualToolCalls ?? 0} tool calls` },
+    { label: 'Allowed Tool Calls', value: stats?.allowedToolCalls ?? stats?.safeInteractions ?? 0, icon: ShieldCheck, accent: '#10b981', hint: `${stats?.safeInteractions ?? 0} safe prompts` },
+    { label: 'Blocked Tool Calls', value: stats?.blockedToolCalls ?? stats?.blockedInteractions ?? 0, icon: ShieldX, accent: '#ef4444', hint: `${stats?.blockedInteractions ?? 0} blocked prompts` },
+    { label: 'Pending Approvals', value: stats?.pendingHumanApprovals ?? 0, icon: Clock, accent: '#f59e0b', hint: `${stats?.behaviourAnomalies ?? 0} anomalies` },
+    { label: 'Critical Threats', value: stats?.criticalThreats ?? 0, icon: AlertOctagon, accent: '#f43f5e', hint: `${stats?.promptInjectionAttempts ?? 0} injections` },
   ];
 
-  const isEmpty = (stats?.totalInteractions ?? 0) === 0;
+  const isEmpty = (stats?.totalInteractions ?? 0) === 0 && (stats?.actualToolCalls ?? 0) === 0;
   const safeVsBlockedData = [
     { name: 'Safe (ALLOW)', count: stats?.safeInteractions ?? 0, fill: '#10b981' },
     { name: 'Blocked (BLOCK)', count: stats?.blockedInteractions ?? 0, fill: '#ef4444' },
@@ -130,8 +133,11 @@ const DashboardPage = () => {
           <button className="btn btn-secondary btn-sm" onClick={loadAll}>
             <RefreshCw size={14} /> Refresh
           </button>
-          <button className="btn btn-primary btn-sm" onClick={() => navigate('/simulator')}>
-            Launch Simulator <ArrowRight size={14} />
+          <button className="btn btn-secondary btn-sm" onClick={() => navigate('/gateway')}>
+            Gateway Monitor
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={() => navigate('/workspace')}>
+            AI Workspace <ArrowRight size={14} />
           </button>
         </div>
       </div>
@@ -299,6 +305,37 @@ const DashboardPage = () => {
               </div>
             </div>
           </div>
+
+          {/* Gateway & Tool Execution Summary Bar */}
+          {toolActivity.length > 0 && (
+            <div className="panel" style={{ marginBottom: 18 }}>
+              <div className="panel-header">
+                <div>
+                  <div className="panel-title">Tool Execution Activity (Zero-Trust Gateway)</div>
+                  <div className="panel-subtitle">Allowed vs blocked vs approval-paused calls per registered tool</div>
+                </div>
+                <div style={{ display: 'flex', gap: 10, fontSize: 12 }}>
+                  <span className="badge badge-critical">Injections: {stats?.promptInjectionAttempts ?? 0}</span>
+                  <span className="badge badge-high">Perm Violations: {stats?.permissionViolations ?? 0}</span>
+                  <span className="badge badge-medium">Anomalies: {stats?.behaviourAnomalies ?? 0}</span>
+                </div>
+              </div>
+              <div style={{ height: 220 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={toolActivity}>
+                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
+                    <XAxis dataKey="toolId" stroke="#64748b" fontSize={10.5} />
+                    <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="allowed" name="Allowed" stackId="t" fill="#10b981" />
+                    <Bar dataKey="blocked" name="Blocked" stackId="t" fill="#ef4444" />
+                    <Bar dataKey="pending" name="Pending Approval" stackId="t" fill="#f59e0b" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
 
           {/* Recent Activity & Recent Alerts */}
           <div className="grid-asymmetric">

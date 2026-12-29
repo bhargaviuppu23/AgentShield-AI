@@ -1,15 +1,21 @@
 package com.agentshield.service;
 
 import com.agentshield.enums.AlertStatus;
+import com.agentshield.enums.ApprovalStatus;
 import com.agentshield.enums.Decision;
 import com.agentshield.enums.InteractionStatus;
 import com.agentshield.enums.RiskLevel;
 import com.agentshield.enums.ThreatCategory;
 import com.agentshield.model.Agent;
 import com.agentshield.model.Interaction;
+import com.agentshield.model.ToolCall;
 import com.agentshield.repository.AgentRepository;
+import com.agentshield.repository.AgentSessionRepository;
+import com.agentshield.repository.ApprovalRequestRepository;
+import com.agentshield.repository.BehaviourEventRepository;
 import com.agentshield.repository.InteractionRepository;
 import com.agentshield.repository.SecurityAlertRepository;
+import com.agentshield.repository.ToolCallRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.ZoneOffset;
@@ -26,38 +32,101 @@ public class DashboardService {
     private final AgentRepository agentRepository;
     private final InteractionRepository interactionRepository;
     private final SecurityAlertRepository alertRepository;
+    private final AgentSessionRepository sessionRepository;
+    private final ToolCallRepository toolCallRepository;
+    private final ApprovalRequestRepository approvalRepository;
+    private final BehaviourEventRepository behaviourRepository;
 
     public DashboardService(
             AgentRepository agentRepository,
             InteractionRepository interactionRepository,
-            SecurityAlertRepository alertRepository
+            SecurityAlertRepository alertRepository,
+            AgentSessionRepository sessionRepository,
+            ToolCallRepository toolCallRepository,
+            ApprovalRequestRepository approvalRepository,
+            BehaviourEventRepository behaviourRepository
     ) {
         this.agentRepository = agentRepository;
         this.interactionRepository = interactionRepository;
         this.alertRepository = alertRepository;
+        this.sessionRepository = sessionRepository;
+        this.toolCallRepository = toolCallRepository;
+        this.approvalRepository = approvalRepository;
+        this.behaviourRepository = behaviourRepository;
     }
 
     public Map<String, Object> getStats() {
         List<Interaction> interactions = interactionRepository.findAll();
+        List<ToolCall> toolCalls = toolCallRepository.findAll();
         long totalAgents = agentRepository.count();
-        long totalInteractions = interactions.size();
+        long activeAgents = agentRepository.findAll().stream()
+                .filter(a -> a.getStatus() == com.agentshield.enums.AgentStatus.ACTIVE).count();
+        long totalInteractions = interactions.size() + sessionRepository.count();
         long safe = interactions.stream().filter(i -> i.getDecision() == Decision.ALLOW).count();
         long blocked = interactions.stream().filter(i -> i.getDecision() == Decision.BLOCK).count();
-        long pendingApprovals = interactions.stream().filter(i -> i.getStatus() == InteractionStatus.PENDING_APPROVAL).count();
-        long criticalThreats = interactions.stream().filter(i -> i.getRiskLevel() == RiskLevel.CRITICAL).count();
+        long pendingInteractionApprovals = interactions.stream().filter(i -> i.getStatus() == InteractionStatus.PENDING_APPROVAL).count();
+        long pendingGatewayApprovals = approvalRepository.countByStatus(ApprovalStatus.PENDING);
+        long pendingApprovals = pendingInteractionApprovals + pendingGatewayApprovals;
+        long criticalThreats = interactions.stream().filter(i -> i.getRiskLevel() == RiskLevel.CRITICAL).count()
+                + toolCalls.stream().filter(t -> t.getRiskLevel() == RiskLevel.CRITICAL).count();
         long openAlerts = alertRepository.countByStatus(AlertStatus.NEW);
+        long criticalAlerts = alertRepository.findAll().stream()
+                .filter(a -> a.getSeverity() == RiskLevel.CRITICAL && a.getStatus() != AlertStatus.RESOLVED).count();
         boolean hasDemoData = interactions.stream().anyMatch(Interaction::isDemonstrationData);
+
+        long actualToolCalls = toolCalls.size();
+        long allowedToolCalls = toolCalls.stream().filter(t -> t.getGatewayDecision() == Decision.ALLOW).count();
+        long blockedToolCalls = toolCalls.stream().filter(t -> t.getGatewayDecision() == Decision.BLOCK).count();
+        long promptInjections = interactions.stream()
+                .filter(i -> i.getThreatCategories() != null && i.getThreatCategories().contains(ThreatCategory.PROMPT_INJECTION)).count()
+                + toolCalls.stream()
+                .filter(t -> t.getThreatCategories() != null && t.getThreatCategories().contains(ThreatCategory.PROMPT_INJECTION)).count();
+        long permViolations = interactions.stream()
+                .filter(i -> i.getPermissionCheck() != null && !i.getPermissionCheck().isAuthorized()).count()
+                + toolCalls.stream()
+                .filter(t -> t.getPermissionCheck() != null && !t.getPermissionCheck().isAuthorized()).count();
+        long behaviourAnomalies = behaviourRepository.count();
 
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("totalAgents", totalAgents);
+        stats.put("activeAgents", activeAgents);
         stats.put("totalInteractions", totalInteractions);
         stats.put("safeInteractions", safe);
         stats.put("blockedInteractions", blocked);
         stats.put("pendingHumanApprovals", pendingApprovals);
         stats.put("criticalThreats", criticalThreats);
         stats.put("openAlerts", openAlerts);
+        stats.put("criticalAlerts", criticalAlerts);
+        stats.put("actualToolCalls", actualToolCalls);
+        stats.put("allowedToolCalls", allowedToolCalls);
+        stats.put("blockedToolCalls", blockedToolCalls);
+        stats.put("promptInjectionAttempts", promptInjections);
+        stats.put("permissionViolations", permViolations);
+        stats.put("behaviourAnomalies", behaviourAnomalies);
         stats.put("hasDemonstrationData", hasDemoData);
         return stats;
+    }
+
+    public List<Map<String, Object>> getToolExecutionActivity() {
+        List<ToolCall> calls = toolCallRepository.findAll();
+        Map<String, long[]> buckets = new LinkedHashMap<>();
+        for (ToolCall tc : calls) {
+            long[] arr = buckets.computeIfAbsent(tc.getToolId(), k -> new long[3]); // allowed, blocked, pending
+            if (tc.getGatewayDecision() == Decision.ALLOW) arr[0]++;
+            else if (tc.getGatewayDecision() == Decision.BLOCK) arr[1]++;
+            else arr[2]++;
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        buckets.forEach((toolId, arr) -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("toolId", toolId);
+            row.put("allowed", arr[0]);
+            row.put("blocked", arr[1]);
+            row.put("pending", arr[2]);
+            row.put("total", arr[0] + arr[1] + arr[2]);
+            out.add(row);
+        });
+        return out;
     }
 
     public List<Map<String, Object>> getRiskDistribution() {

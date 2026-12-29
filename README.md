@@ -12,17 +12,15 @@ Autonomous AI agents interact with confidential data, external services, and org
 ## Solution Overview
 **AgentShield AI** is a full-stack cybersecurity assessment and monitoring platform that evaluates every autonomous AI agent interaction **before** allowing simulated execution. It combines a deterministic, explainable multi-indicator security engine (no paid API key required), server-enforced MongoDB permissions, JWT + BCrypt authentication, automated alert generation, human-in-the-loop approval workflows, a 22-scenario Testing Lab, and a dark-navy enterprise SOC dashboard.
 
-## Key Features
-- **Authentication & RBAC**: Register/login/logout, BCrypt hashing, JWT tokens, `ADMIN` and `SECURITY_ANALYST` roles (first registered user becomes `ADMIN`).
-- **AI Agent Management**: 3 pre-seeded agents (`HR Assistant`, `Finance Assistant`, `Admin Assistant`) with full CRUD, status toggle, details modal, and interaction history.
-- **Agent Simulator**: Safe sandbox simulation with real-time threat detection, permission checks, risk breakdown, policy conflict resolution, and fictional mock outputs.
-- **Security Analysis Page**: Deep non-executing prompt analysis with inspection of previous evaluations.
-- **Prompt Injection & Malicious Detection**: Detects 10 threat categories plus indirect injection inside untrusted external document context.
-- **Instruction Conflict Detection**: 5 immutable trusted system policies (`POL-001`–`POL-005`) always override untrusted inputs.
-- **Permission Management Matrix**: 10 permissions persisted in MongoDB and strictly enforced server-side.
-- **Activity Monitoring & Alerts**: Searchable, filterable logs, human approval queue (`REQUIRE_HUMAN_APPROVAL`), and alert triage (`NEW` → `ACKNOWLEDGED` → `RESOLVED`).
-- **Assessment Reports**: Generated from actual MongoDB records with one-click **PDF** and **CSV** exports.
-- **Testing Lab**: 22 predefined scenarios executed directly through the backend security engine.
+## Key Features (Upgraded AI Agent Security Gateway)
+- **Live Tool-Using AI Agent Runtime (`/workspace`)**: Provider-abstracted LLM integration (**Gemini API** via `GEMINI_API_KEY` + `AI_PROVIDER`). Model proposes tool calls; **every** tool call is intercepted by the backend Security Gateway before execution. If no API key is set, the platform reports it honestly and preserves independent rule-based security analysis.
+- **Zero-Trust Security Gateway & 8 Real Tools (`/gateway`)**: `employee_document_reader`, `attendance_reader`, `financial_report_reader`, `document_search`, `report_generator`, `agent_information_reader`, `notification_simulator`, and `security_assessment_tool` — backed by persistent fictional MongoDB stores with strict schema validation and default-deny permissions.
+- **Human-in-the-Loop Approval Centre (`/approvals`)**: Sensitive operations pause with expiry timers, admin approve/reject, permission re-validation before execution, and permanent-block safeguards (malicious/CRITICAL actions can never be approved).
+- **Document Security Workspace (`/documents`)**: Upload validation (UTF-8 text formats, 5 MB limit), indirect prompt injection scanning, document permissions, search, and access history.
+- **Attack Replay & Incident Investigation (`/investigation`)**: Ordered, filterable step-by-step timelines for sessions and gateway decisions.
+- **Agent Behaviour Monitoring (`/behaviour`)**: Explainable rule-based and statistical frequency anomaly detection over real MongoDB `tool_calls` history (with evidence).
+- **Real-Time SSE Feed**: Live event stream on `/api/events/stream`.
+- **Preserved Core Platform**: Authentication & RBAC (BCrypt + JWT), AI Agent CRUD, Agent Simulator, Deep Security Analysis, 10-permission RBAC matrix (`READ_SECURITY_LOGS` added), Activity Monitoring, Security Alerts, PDF/CSV Reports, and 22+8 Scenario Testing Lab.
 
 ## Technology Stack
 - **Frontend**: React 18, Vite, React Router, Axios, Recharts, Lucide React, jsPDF

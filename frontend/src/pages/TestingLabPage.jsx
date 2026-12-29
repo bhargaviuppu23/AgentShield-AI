@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlaskConical, Play, PlayCircle, CheckCircle2, XCircle, History } from 'lucide-react';
-import { testingApi, extractErrorMessage } from '../services/api';
+import { FlaskConical, Play, PlayCircle, CheckCircle2, XCircle, History, ShieldHalf } from 'lucide-react';
+import { testingApi, gatewayApi, extractErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import LoadingState from '../components/LoadingState';
 import { badgeClass, formatDateTime, riskColor, truncate } from '../utils/format';
@@ -16,6 +16,8 @@ const TestingLabPage = () => {
   const [runningId, setRunningId] = useState('');
   const [runningAll, setRunningAll] = useState(false);
   const [summary, setSummary] = useState(null);
+  const [gwSuite, setGwSuite] = useState(null);
+  const [runningGw, setRunningGw] = useState(false);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('scenarios');
 
@@ -86,9 +88,29 @@ const TestingLabPage = () => {
               Every scenario executes through the real backend security engine against persisted agent permissions. No mocked outcomes.
             </div>
           </div>
-          <button className="btn btn-primary" onClick={handleRunAll} disabled={runningAll}>
-            <PlayCircle size={16} /> {runningAll ? 'Running All Scenarios...' : 'Run All Tests'}
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              className="btn btn-secondary"
+              disabled={runningGw}
+              onClick={async () => {
+                setRunningGw(true);
+                try {
+                  const res = await gatewayApi.runTestSuite();
+                  setGwSuite(res.data);
+                  toast.success(`Gateway Suite: ${res.data.passed}/${res.data.total} passed (${res.data.passRate}%).`);
+                } catch (err) {
+                  toast.error(extractErrorMessage(err));
+                } finally {
+                  setRunningGw(false);
+                }
+              }}
+            >
+              <ShieldHalf size={16} /> {runningGw ? 'Running Gateway Tests...' : 'Run 8 Gateway Tests'}
+            </button>
+            <button className="btn btn-primary" onClick={handleRunAll} disabled={runningAll}>
+              <PlayCircle size={16} /> {runningAll ? 'Running All Scenarios...' : 'Run All Tests'}
+            </button>
+          </div>
         </div>
 
         {summary && (
@@ -108,6 +130,34 @@ const TestingLabPage = () => {
           </div>
         )}
       </div>
+
+      {/* Gateway Suite Results */}
+      {gwSuite && (
+        <div className="panel" style={{ marginBottom: 18 }}>
+          <div className="panel-header">
+            <div className="panel-title">Live Security Gateway Test Suite: {gwSuite.passed}/{gwSuite.total} Passed ({gwSuite.passRate}%)</div>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>ID</th><th>Test</th><th>Tool</th><th>Expected</th><th>Actual</th><th>Risk</th><th>Duration</th><th>Result</th></tr></thead>
+              <tbody>
+                {gwSuite.results.map((r) => (
+                  <tr key={r.id}>
+                    <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{r.id}</td>
+                    <td style={{ fontWeight: 600 }}>{r.name}</td>
+                    <td className="mono" style={{ fontSize: 11.5 }}>{r.toolId}</td>
+                    <td><span className={badgeClass(r.expectedDecision)}>{r.expectedDecision}</span></td>
+                    <td><span className={badgeClass(r.actualDecision)}>{r.actualDecision}</span></td>
+                    <td className="mono" style={{ color: riskColor(r.riskLevel), fontWeight: 700 }}>{r.riskScore}</td>
+                    <td className="mono" style={{ fontSize: 11.5 }}>{r.durationMs}ms</td>
+                    <td><span className={r.passed ? 'badge badge-passed' : 'badge badge-failed'}>{r.passed ? 'PASS' : 'FAIL'}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Tabs & Group Filter */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>

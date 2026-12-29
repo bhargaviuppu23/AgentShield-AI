@@ -1,0 +1,68 @@
+package com.agentshield.controller;
+
+import com.agentshield.dto.ApprovalNoteRequest;
+import com.agentshield.enums.ApprovalStatus;
+import com.agentshield.model.ApprovalRequest;
+import com.agentshield.service.ApprovalService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/approvals")
+@Tag(name = "Human Approval Centre", description = "Approval queue, expiry management, re-validation, and tool execution")
+public class ApprovalController {
+
+    private final ApprovalService approvalService;
+
+    public ApprovalController(ApprovalService approvalService) {
+        this.approvalService = approvalService;
+    }
+
+    @GetMapping
+    @Operation(summary = "List approval requests (auto-expires stale pending items)")
+    public ResponseEntity<List<ApprovalRequest>> list(@RequestParam(required = false) ApprovalStatus status) {
+        return ResponseEntity.ok(approvalService.listAll(status));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Inspect single approval request")
+    public ResponseEntity<ApprovalRequest> getById(@PathVariable String id) {
+        return ResponseEntity.ok(approvalService.getById(id));
+    }
+
+    @PostMapping("/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Approve pending tool call, re-validate permissions, and execute (ADMIN only)")
+    public ResponseEntity<Map<String, Object>> approve(
+            @PathVariable String id,
+            @Valid @RequestBody(required = false) ApprovalNoteRequest body,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(approvalService.approve(id, body != null ? body.getNote() : null, auth.getName()));
+    }
+
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Reject pending tool call (ADMIN only)")
+    public ResponseEntity<ApprovalRequest> reject(
+            @PathVariable String id,
+            @Valid @RequestBody(required = false) ApprovalNoteRequest body,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(approvalService.reject(id, body != null ? body.getNote() : null, auth.getName()));
+    }
+}
