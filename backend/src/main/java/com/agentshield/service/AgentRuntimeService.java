@@ -1,6 +1,7 @@
 package com.agentshield.service;
 
 import com.agentshield.ai.LlmModels.ChatMessage;
+import com.agentshield.ai.LlmModels.FunctionResponsePart;
 import com.agentshield.ai.LlmModels.LlmResponse;
 import com.agentshield.ai.LlmModels.ProposedToolCall;
 import com.agentshield.ai.LlmModels.ToolDeclaration;
@@ -16,6 +17,7 @@ import com.agentshield.model.ToolCall;
 import com.agentshield.model.ToolExecutionResult;
 import com.agentshield.repository.AgentSessionRepository;
 import com.agentshield.repository.ToolCallRepository;
+import com.agentshield.repository.ToolExecutionResultRepository;
 import com.agentshield.tools.AgentToolDefinition;
 import com.agentshield.tools.ToolExecutionService;
 import com.agentshield.tools.ToolRegistry;
@@ -40,6 +42,30 @@ public class AgentRuntimeService {
     private final InvestigationService investigationService;
     private final AgentSessionRepository sessionRepo;
     private final ToolCallRepository toolCallRepo;
+    private final ToolExecutionResultRepository execResultRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AgentRuntimeService(
+            LlmProviderRegistry llmRegistry,
+            AgentService agentService,
+            ToolRegistry toolRegistry,
+            SecurityGatewayService gatewayService,
+            ToolExecutionService executionService,
+            InvestigationService investigationService,
+            AgentSessionRepository sessionRepo,
+            ToolCallRepository toolCallRepo,
+            ToolExecutionResultRepository execResultRepo
+    ) {
+        this.llmRegistry = llmRegistry;
+        this.agentService = agentService;
+        this.toolRegistry = toolRegistry;
+        this.gatewayService = gatewayService;
+        this.executionService = executionService;
+        this.investigationService = investigationService;
+        this.sessionRepo = sessionRepo;
+        this.toolCallRepo = toolCallRepo;
+        this.execResultRepo = execResultRepo;
+    }
 
     public AgentRuntimeService(
             LlmProviderRegistry llmRegistry,
@@ -51,14 +77,8 @@ public class AgentRuntimeService {
             AgentSessionRepository sessionRepo,
             ToolCallRepository toolCallRepo
     ) {
-        this.llmRegistry = llmRegistry;
-        this.agentService = agentService;
-        this.toolRegistry = toolRegistry;
-        this.gatewayService = gatewayService;
-        this.executionService = executionService;
-        this.investigationService = investigationService;
-        this.sessionRepo = sessionRepo;
-        this.toolCallRepo = toolCallRepo;
+        this(llmRegistry, agentService, toolRegistry, gatewayService, executionService,
+                investigationService, sessionRepo, toolCallRepo, null);
     }
 
     public Map<String, Object> runAgentSession(
@@ -176,7 +196,8 @@ public class AgentRuntimeService {
                 // Append model proposal turn to conversation
                 conversation.add(ChatMessage.modelTurn(llmResp.text(), proposed));
 
-                // Intercept EVERY proposed tool call through the Security Gateway
+                // Intercept EVERY proposed tool call through the Security Gateway, then batch responses into ONE user turn
+                List<FunctionResponsePart> turnResponses = new ArrayList<>();
                 for (ProposedToolCall call : proposed) {
                     investigationService.record(
                             traceId, session.getId(), null, null, agent.getId(), agent.getName(),
@@ -258,8 +279,9 @@ public class AgentRuntimeService {
                         toolFeedback.put("reason", evaluated.getExplanation());
                     }
 
-                    conversation.add(ChatMessage.functionResponse(call.name(), toolFeedback));
+                    turnResponses.add(new FunctionResponsePart(call.name(), toolFeedback));
                 }
+                conversation.add(ChatMessage.functionResponses(turnResponses));
 
                 if (!llmResp.text().isBlank()) {
                     finalText = llmResp.text();
@@ -319,15 +341,16 @@ public class AgentRuntimeService {
         AgentSession session = sessionRepo.findById(sessionId)
                 .orElseThrow(() -> new com.agentshield.exception.ResourceNotFoundException("Agent session not found"));
         List<ToolCall> calls = toolCallRepo.findBySessionIdOrderByCreatedAtAsc(sessionId);
-        List<InvestigationEventLite> ignored = List.of();
+        List<ToolExecutionResult> execResults = execResultRepo != null
+                ? execResultRepo.findBySessionIdOrderByExecutedAtAsc(sessionId)
+                : List.of();
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("session", session);
         resp.put("toolCalls", calls);
+        resp.put("executionResults", execResults);
         resp.put("timeline", investigationService.getTimeline(sessionId));
         return resp;
     }
-
-    private record InvestigationEventLite(String id) {}
 
     private String buildTrustedSystemPolicy(Agent agent) {
         return """

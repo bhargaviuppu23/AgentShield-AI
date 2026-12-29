@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Shield, Bell, Info, LogOut, Save, Users } from 'lucide-react';
+import { User, Shield, Bell, Info, LogOut, Save, Users, Laptop, KeyRound, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { API_BASE_URL, usersApi, healthApi, extractErrorMessage } from '../services/api';
+import { API_BASE_URL, usersApi, healthApi, mfaApi, sessionsApi, extractErrorMessage } from '../services/api';
 import { badgeClass, formatDateTime } from '../utils/format';
 
 const SettingsPage = () => {
@@ -21,10 +21,20 @@ const SettingsPage = () => {
   });
   const [saving, setSaving] = useState(false);
   const [users, setUsers] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [mfaSetup, setMfaSetup] = useState(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [disablePw, setDisablePw] = useState('');
+  const [disableCode, setDisableCode] = useState('');
   const [health, setHealth] = useState(null);
+
+  const loadSessions = () => {
+    sessionsApi.mySessions().then((res) => setSessions(res.data || [])).catch(() => {});
+  };
 
   useEffect(() => {
     healthApi.check().then((res) => setHealth(res.data)).catch(() => setHealth({ status: 'OFFLINE' }));
+    loadSessions();
     if (isAdmin) {
       usersApi.list().then((res) => setUsers(res.data || [])).catch(() => {});
     }
@@ -167,6 +177,147 @@ const SettingsPage = () => {
               </button>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* MFA (TOTP) & Active Sessions */}
+      <div className="grid-2" style={{ marginBottom: 18 }}>
+        <div className="panel">
+          <div className="panel-header">
+            <div>
+              <div className="panel-title"><KeyRound size={16} color="var(--secondary)" /> Two-Factor Authentication (TOTP MFA)</div>
+              <div className="panel-subtitle">RFC 6238 authenticator app protection with AES-256-GCM encrypted secrets</div>
+            </div>
+            <span className={user?.mfaEnabled ? 'badge badge-low' : 'badge badge-medium'}>
+              {user?.mfaEnabled ? 'ENABLED' : 'NOT ENABLED'}
+            </span>
+          </div>
+          {!user?.mfaEnabled && !mfaSetup && (
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={async () => {
+                try {
+                  const res = await mfaApi.enroll();
+                  setMfaSetup(res.data);
+                } catch (err) {
+                  toast.error(extractErrorMessage(err));
+                }
+              }}
+            >
+              <KeyRound size={14} /> Enable TOTP MFA
+            </button>
+          )}
+          {mfaSetup && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="banner banner-warning" style={{ marginBottom: 0, fontSize: 12 }}>
+                <span>Save this secret in your authenticator app now. It will never be shown again.</span>
+              </div>
+              <div className="mono" style={{ padding: 10, borderRadius: 8, background: 'var(--surface-secondary)', border: '1px solid var(--border)', fontSize: 12, wordBreak: 'break-all' }}>
+                Secret: <strong>{mfaSetup.secret}</strong>
+              </div>
+              <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', wordBreak: 'break-all' }}>
+                {mfaSetup.otpauthUri}
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  className="input mono"
+                  placeholder="Enter 6-digit code"
+                  maxLength={6}
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                />
+                <button
+                  className="btn btn-success btn-sm"
+                  onClick={async () => {
+                    try {
+                      const res = await mfaApi.confirm(mfaCode);
+                      updateUser(res.data);
+                      setMfaSetup(null);
+                      setMfaCode('');
+                      toast.success('TOTP MFA enabled successfully.');
+                    } catch (err) {
+                      toast.error(extractErrorMessage(err));
+                    }
+                  }}
+                >
+                  Confirm
+                </button>
+              </div>
+            </div>
+          )}
+          {user?.mfaEnabled && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input type="password" className="input" style={{ flex: 1, minWidth: 140 }} placeholder="Current password" value={disablePw} onChange={(e) => setDisablePw(e.target.value)} />
+              <input className="input mono" style={{ width: 120 }} placeholder="6-digit OTP" maxLength={6} value={disableCode} onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+              <button
+                className="btn btn-danger btn-sm"
+                onClick={async () => {
+                  try {
+                    const res = await mfaApi.disable({ password: disablePw, totpCode: disableCode });
+                    updateUser(res.data);
+                    setDisablePw('');
+                    setDisableCode('');
+                    toast.success('TOTP MFA disabled.');
+                  } catch (err) {
+                    toast.error(extractErrorMessage(err));
+                  }
+                }}
+              >
+                Disable
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="panel">
+          <div className="panel-header">
+            <div>
+              <div className="panel-title"><Laptop size={16} color="var(--primary)" /> My Active Sessions ({sessions.length})</div>
+              <div className="panel-subtitle">Revoke any unrecognized device immediately</div>
+            </div>
+            <button
+              className="btn btn-danger btn-sm"
+              onClick={async () => {
+                if (!window.confirm('Sign out of all active sessions on every device?')) return;
+                try {
+                  await sessionsApi.revokeAllMine();
+                  toast.success('All sessions terminated.');
+                  await logout();
+                  navigate('/login');
+                } catch (err) {
+                  toast.error(extractErrorMessage(err));
+                }
+              }}
+            >
+              Revoke All
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 240, overflowY: 'auto' }}>
+            {sessions.slice(0, 8).map((s) => (
+              <div key={s.id} style={{ padding: 10, borderRadius: 8, background: 'var(--surface-secondary)', border: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 12.5, fontWeight: 600 }}>{s.deviceLabel} · <span className={badgeClass(s.status === 'ACTIVE' ? 'active' : s.status === 'STEP_UP_REQUIRED' ? 'medium' : 'critical')} style={{ fontSize: 9.5 }}>{s.status}</span></div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>IP: {s.ipAddress} · Risk: {s.riskScore}/100 · {formatDateTime(s.createdAt)}</div>
+                </div>
+                {s.status !== 'REVOKED' && (
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={async () => {
+                      try {
+                        await sessionsApi.revoke(s.id);
+                        toast.success('Session revoked.');
+                        loadSessions();
+                      } catch (err) {
+                        toast.error(extractErrorMessage(err));
+                      }
+                    }}
+                  >
+                    <Trash2 size={12} /> Revoke
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

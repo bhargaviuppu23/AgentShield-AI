@@ -35,6 +35,14 @@ api.interceptors.response.use(
         window.dispatchEvent(new CustomEvent('agentshield:unauthorized'));
       }
     }
+    if (error.response?.status === 403) {
+      const code = error.response?.data?.details?.code;
+      if (code === 'STEP_UP_REQUIRED' || code === 'FRESH_AUTH_REQUIRED') {
+        window.dispatchEvent(new CustomEvent('agentshield:step-up', {
+          detail: { code, message: error.response?.data?.message || 'Additional verification required.' },
+        }));
+      }
+    }
     return Promise.reject(error);
   }
 );
@@ -53,7 +61,26 @@ export const extractErrorMessage = (err) => {
 export const authApi = {
   register: (payload) => api.post('/auth/register', payload),
   login: (payload) => api.post('/auth/login', payload),
+  logout: () => api.post('/auth/logout'),
   me: () => api.get('/auth/me'),
+  issueChallenge: () => api.post('/auth/step-up/challenge'),
+  verifyStepUp: (payload) => api.post('/auth/step-up/verify', payload),
+  freshAuth: (payload) => api.post('/auth/fresh-auth', payload),
+};
+
+export const mfaApi = {
+  enroll: () => api.post('/auth/mfa/enroll'),
+  confirm: (totpCode) => api.post('/auth/mfa/confirm', { totpCode }),
+  disable: (payload) => api.post('/auth/mfa/disable', payload),
+};
+
+export const sessionsApi = {
+  mySessions: () => api.get('/sessions/me'),
+  revoke: (sessionId) => api.delete(`/sessions/${sessionId}`),
+  revokeAllMine: () => api.delete('/sessions/me/all'),
+  adminListAll: () => api.get('/admin/sessions'),
+  adminRevokeUserAll: (userId, reason) => api.post(`/admin/users/${userId}/revoke-sessions`, { reason }),
+  adminEvents: () => api.get('/admin/session-events'),
 };
 
 export const usersApi = {

@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { alertsApi } from '../services/api';
 import { badgeClass, formatDateTime, truncate } from '../utils/format';
 import AgentShieldLogo from '../components/AgentShieldLogo';
+import StepUpModal from '../components/StepUpModal';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, color: '#4169E1', bg: '#DBEAFE' },
@@ -50,7 +51,7 @@ const PAGE_TITLES = {
 };
 
 const AppLayout = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, sessionMeta, setStepUpPrompt } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -279,8 +280,32 @@ const AppLayout = () => {
         </header>
 
         <main className="page-content">
+          {sessionMeta?.requiresStepUp && (
+            <div className="banner banner-warning" style={{ marginBottom: 16 }}>
+              <span>
+                <strong>Session Verification Required:</strong>{' '}
+                {sessionMeta.legacyToken
+                  ? 'Your session token predates risk-based security. Sign out and sign in again to unlock sensitive actions.'
+                  : `Session flagged ${sessionMeta.riskLevel} (risk ${sessionMeta.riskScore}/100). Sensitive operations are paused until verified.`}
+              </span>
+              {!sessionMeta.legacyToken && (
+                <button
+                  className="btn btn-warning btn-sm"
+                  onClick={() => setStepUpPrompt({
+                    mode: 'STEP_UP_REQUIRED',
+                    message: 'Verify your identity to unlock sensitive operations on this session.',
+                    challengeId: sessionMeta.challengeId,
+                    method: sessionMeta.challengeMethod,
+                  })}
+                >
+                  Verify Session
+                </button>
+              )}
+            </div>
+          )}
           <Outlet />
         </main>
+        <StepUpModal />
       </div>
     </div>
   );

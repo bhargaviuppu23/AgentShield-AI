@@ -3,13 +3,17 @@ package com.agentshield.controller;
 import com.agentshield.dto.AgentRequest;
 import com.agentshield.dto.AgentStatusRequest;
 import com.agentshield.dto.UpdatePermissionsRequest;
+import com.agentshield.enums.RiskLevel;
 import com.agentshield.model.Agent;
 import com.agentshield.model.AgentPermissionRecord;
 import com.agentshield.model.Interaction;
+import com.agentshield.security.SessionSecurityGuard;
 import com.agentshield.service.AgentService;
 import com.agentshield.service.SecurityAssessmentService;
+import com.agentshield.service.SessionSecurityEventService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -35,10 +39,19 @@ public class AgentController {
 
     private final AgentService agentService;
     private final SecurityAssessmentService assessmentService;
+    private final SessionSecurityGuard sessionGuard;
+    private final SessionSecurityEventService sessionEventService;
 
-    public AgentController(AgentService agentService, SecurityAssessmentService assessmentService) {
+    public AgentController(
+            AgentService agentService,
+            SecurityAssessmentService assessmentService,
+            SessionSecurityGuard sessionGuard,
+            SessionSecurityEventService sessionEventService
+    ) {
         this.agentService = agentService;
         this.assessmentService = assessmentService;
+        this.sessionGuard = sessionGuard;
+        this.sessionEventService = sessionEventService;
     }
 
     @GetMapping
@@ -69,9 +82,13 @@ public class AgentController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Delete an AI agent (ADMIN only)")
-    public ResponseEntity<Map<String, String>> delete(@PathVariable String id) {
+    @Operation(summary = "Delete an AI agent (ADMIN + fresh auth)")
+    public ResponseEntity<Map<String, String>> delete(@PathVariable String id, Authentication auth, HttpServletRequest httpReq) {
+        sessionGuard.requireFreshAuth(httpReq, "delete AI agent");
         agentService.delete(id);
+        sessionEventService.record(null, auth.getName(), null, "ADMIN_AGENT_DELETED",
+                RiskLevel.HIGH, 60, null, null, null,
+                "Admin deleted agent ID '" + id + "'.", auth.getName(), Map.of("agentId", id), true);
         return ResponseEntity.ok(Map.of("message", "Agent deleted successfully"));
     }
 
@@ -95,13 +112,20 @@ public class AgentController {
 
     @PutMapping("/{id}/permissions")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Update assigned permissions for an agent (ADMIN only)")
+    @Operation(summary = "Update assigned permissions for an agent (ADMIN + fresh auth)")
     public ResponseEntity<AgentPermissionRecord> updatePermissions(
             @PathVariable String id,
             @Valid @RequestBody UpdatePermissionsRequest request,
-            Authentication auth
+            Authentication auth,
+            HttpServletRequest httpReq
     ) {
-        return ResponseEntity.ok(agentService.updatePermissions(id, request.getPermissions(), auth.getName()));
+        sessionGuard.requireFreshAuth(httpReq, "modify agent permissions");
+        AgentPermissionRecord updated = agentService.updatePermissions(id, request.getPermissions(), auth.getName());
+        sessionEventService.record(null, auth.getName(), null, "ADMIN_PERMISSIONS_UPDATED",
+                RiskLevel.MEDIUM, 40, null, null, null,
+                "Admin updated permissions for agent '" + id + "' (" + request.getPermissions().size() + " permissions).",
+                auth.getName(), Map.of("agentId", id, "count", request.getPermissions().size()), false);
+        return ResponseEntity.ok(updated);
     }
 
     @GetMapping("/{id}/interactions")

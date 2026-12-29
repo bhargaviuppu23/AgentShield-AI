@@ -4,9 +4,12 @@ import com.agentshield.enums.Permission;
 import com.agentshield.exception.BadRequestException;
 import com.agentshield.model.UploadedDocument;
 import com.agentshield.security.SecurityUtils;
+import com.agentshield.security.SessionSecurityGuard;
 import com.agentshield.service.DocumentSecurityService;
+import com.agentshield.service.SessionAnomalyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,9 +35,17 @@ import java.util.Map;
 public class DocumentController {
 
     private final DocumentSecurityService documentService;
+    private final SessionSecurityGuard sessionGuard;
+    private final SessionAnomalyService sessionAnomalyService;
 
-    public DocumentController(DocumentSecurityService documentService) {
+    public DocumentController(
+            DocumentSecurityService documentService,
+            SessionSecurityGuard sessionGuard,
+            SessionAnomalyService sessionAnomalyService
+    ) {
         this.documentService = documentService;
+        this.sessionGuard = sessionGuard;
+        this.sessionAnomalyService = sessionAnomalyService;
     }
 
     @GetMapping
@@ -66,9 +77,19 @@ public class DocumentController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'SECURITY_ANALYST')")
-    @Operation(summary = "View document metadata, scan findings, content (enforces allowedRoles & audits access)")
-    public ResponseEntity<UploadedDocument> getById(@PathVariable String id, Authentication auth) {
-        return ResponseEntity.ok(documentService.getAuthorizedAndRecordView(id, auth.getName(), SecurityUtils.primaryRole(auth)));
+    @Operation(summary = "View document metadata, scan findings, content (enforces allowedRoles, session risk & audits access)")
+    public ResponseEntity<UploadedDocument> getById(
+            @PathVariable String id,
+            Authentication auth,
+            HttpServletRequest httpReq
+    ) {
+        UploadedDocument doc = documentService.getAuthorizedAndRecordView(id, auth.getName(), SecurityUtils.primaryRole(auth));
+        String sens = doc.getSensitivityLevel() != null ? doc.getSensitivityLevel().toUpperCase() : "INTERNAL";
+        if ("CONFIDENTIAL".equals(sens) || "RESTRICTED".equals(sens) || doc.isFlaggedUnsafe()) {
+            sessionGuard.requireVerifiedSession(httpReq, "view sensitive document '" + doc.getTitle() + "'");
+        }
+        sessionAnomalyService.recordDocumentAccessAndCheckBurst(sessionGuard.getContext(httpReq), doc);
+        return ResponseEntity.ok(doc);
     }
 
     @PutMapping("/{id}/permissions")

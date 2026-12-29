@@ -4,9 +4,11 @@ import com.agentshield.dto.ApprovalNoteRequest;
 import com.agentshield.enums.ApprovalStatus;
 import com.agentshield.model.ApprovalRequest;
 import com.agentshield.security.SecurityUtils;
+import com.agentshield.security.SessionSecurityGuard;
 import com.agentshield.service.ApprovalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,9 +31,11 @@ import java.util.Map;
 public class ApprovalController {
 
     private final ApprovalService approvalService;
+    private final SessionSecurityGuard sessionGuard;
 
-    public ApprovalController(ApprovalService approvalService) {
+    public ApprovalController(ApprovalService approvalService, SessionSecurityGuard sessionGuard) {
         this.approvalService = approvalService;
+        this.sessionGuard = sessionGuard;
     }
 
     @GetMapping
@@ -65,23 +69,27 @@ public class ApprovalController {
 
     @PostMapping("/{id}/approve")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Approve pending tool call, re-validate permissions, and execute (ADMIN only)")
+    @Operation(summary = "Approve pending tool call, re-validate permissions, and execute (ADMIN + fresh auth)")
     public ResponseEntity<Map<String, Object>> approve(
             @PathVariable String id,
             @Valid @RequestBody(required = false) ApprovalNoteRequest body,
-            Authentication auth
+            Authentication auth,
+            HttpServletRequest httpReq
     ) {
+        sessionGuard.requireFreshAuth(httpReq, "approve sensitive tool call");
         return ResponseEntity.ok(approvalService.approve(id, body != null ? body.getNote() : null, auth.getName()));
     }
 
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Reject pending tool call (ADMIN only)")
+    @Operation(summary = "Reject pending tool call (ADMIN + fresh auth)")
     public ResponseEntity<ApprovalRequest> reject(
             @PathVariable String id,
             @Valid @RequestBody(required = false) ApprovalNoteRequest body,
-            Authentication auth
+            Authentication auth,
+            HttpServletRequest httpReq
     ) {
+        sessionGuard.requireFreshAuth(httpReq, "reject pending tool call");
         return ResponseEntity.ok(approvalService.reject(id, body != null ? body.getNote() : null, auth.getName()));
     }
 }

@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { GitBranch, RefreshCw, Clock, ShieldCheck, AlertOctagon, CheckCircle2 } from 'lucide-react';
-import { agentsApi, investigationApi, extractErrorMessage } from '../services/api';
+import { GitBranch, RefreshCw, Clock, ShieldCheck, AlertOctagon, CheckCircle2, UserX } from 'lucide-react';
+import { agentsApi, investigationApi, sessionsApi, extractErrorMessage } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import LoadingState from '../components/LoadingState';
 import { badgeClass, formatDateTime, truncate } from '../utils/format';
 
 const InvestigationPage = () => {
+  const { isAdmin } = useAuth();
   const toast = useToast();
   const [agents, setAgents] = useState([]);
   const [traces, setTraces] = useState([]);
   const [incidents, setIncidents] = useState([]);
+  const [sessionEvents, setSessionEvents] = useState([]);
+  const [adminSessions, setAdminSessions] = useState([]);
   const [auditCheck, setAuditCheck] = useState(null);
   const [verifying, setVerifying] = useState(false);
   const [selectedTrace, setSelectedTrace] = useState(null);
@@ -20,13 +24,18 @@ const InvestigationPage = () => {
     try {
       const params = {};
       Object.entries(filters).forEach(([k, v]) => { if (v) params[k] = v; });
-      const [trRes, incRes] = await Promise.all([
+      const [trRes, incRes, seRes] = await Promise.all([
         investigationApi.traces(params),
         investigationApi.incidents(),
+        sessionsApi.adminEvents().catch(() => ({ data: [] })),
       ]);
       const list = trRes.data || [];
       setTraces(list);
       setIncidents(incRes.data || []);
+      setSessionEvents(seRes.data || []);
+      if (isAdmin) {
+        sessionsApi.adminListAll().then((r) => setAdminSessions(r.data || [])).catch(() => {});
+      }
       if (list.length > 0 && !selectedTrace) setSelectedTrace(list[0]);
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -112,6 +121,74 @@ const InvestigationPage = () => {
             <strong>{auditCheck.valid ? 'Audit Chain INTACT:' : 'AUDIT TAMPERING DETECTED:'}</strong> {auditCheck.message}{' '}
             <span style={{ fontSize: 11.5, opacity: 0.85 }}>({auditCheck.guaranteeNote})</span>
           </span>
+        </div>
+      )}
+
+      {sessionEvents.length > 0 && (
+        <div className="panel" style={{ marginBottom: 18 }}>
+          <div className="panel-header">
+            <div className="panel-title"><UserX size={16} color="var(--secondary)" /> Compromised Account & Session Security Events ({sessionEvents.length})</div>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Time</th><th>User</th><th>Event</th><th>Severity</th><th>Risk</th><th>Device / IP</th><th>Summary</th></tr></thead>
+              <tbody>
+                {sessionEvents.slice(0, 15).map((ev) => (
+                  <tr key={ev.id}>
+                    <td style={{ fontSize: 11.5, whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{formatDateTime(ev.timestamp)}</td>
+                    <td className="mono" style={{ fontSize: 11.5 }}>{ev.userEmail}</td>
+                    <td><span className="badge badge-info mono" style={{ fontSize: 9.5 }}>{ev.eventType}</span></td>
+                    <td><span className={badgeClass(ev.severity)}>{ev.severity}</span></td>
+                    <td className="mono" style={{ fontWeight: 700 }}>{ev.riskScore}</td>
+                    <td style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>{ev.deviceLabel || '—'} · {ev.ipAddress || '—'}</td>
+                    <td style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{truncate(ev.summary, 68)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {isAdmin && adminSessions.length > 0 && (
+        <div className="panel" style={{ marginBottom: 18 }}>
+          <div className="panel-header">
+            <div className="panel-title">Active & Flagged User Sessions ({adminSessions.length})</div>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>User</th><th>Role</th><th>Device / IP</th><th>Status</th><th>Risk</th><th>Action</th></tr></thead>
+              <tbody>
+                {adminSessions.slice(0, 15).map((s) => (
+                  <tr key={s.id}>
+                    <td className="mono" style={{ fontSize: 11.5 }}>{s.userEmail}</td>
+                    <td><span className="badge badge-purple" style={{ fontSize: 9.5 }}>{s.role}</span></td>
+                    <td style={{ fontSize: 11.5 }}>{s.deviceLabel} · {s.ipAddress}</td>
+                    <td><span className={badgeClass(s.status === 'ACTIVE' ? 'active' : s.status === 'STEP_UP_REQUIRED' ? 'medium' : 'critical')}>{s.status}</span></td>
+                    <td className="mono" style={{ fontWeight: 700 }}>{s.riskScore}</td>
+                    <td>
+                      {s.status !== 'REVOKED' && (
+                        <button
+                          className="btn btn-danger btn-sm"
+                          onClick={async () => {
+                            try {
+                              await sessionsApi.adminRevokeUserAll(s.userId, 'Admin compromised-account containment');
+                              toast.success(`Terminated all active sessions for ${s.userEmail}.`);
+                              await loadTraces();
+                            } catch (err) {
+                              toast.error(extractErrorMessage(err));
+                            }
+                          }}
+                        >
+                          Terminate User
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

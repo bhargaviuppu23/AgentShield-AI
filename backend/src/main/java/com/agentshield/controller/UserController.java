@@ -2,9 +2,13 @@ package com.agentshield.controller;
 
 import com.agentshield.dto.UpdateRoleRequest;
 import com.agentshield.dto.UserResponse;
+import com.agentshield.enums.RiskLevel;
+import com.agentshield.security.SessionSecurityGuard;
 import com.agentshield.service.AuthService;
+import com.agentshield.service.SessionSecurityEventService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,9 +30,17 @@ import java.util.Map;
 public class UserController {
 
     private final AuthService authService;
+    private final SessionSecurityGuard sessionGuard;
+    private final SessionSecurityEventService sessionEventService;
 
-    public UserController(AuthService authService) {
+    public UserController(
+            AuthService authService,
+            SessionSecurityGuard sessionGuard,
+            SessionSecurityEventService sessionEventService
+    ) {
         this.authService = authService;
+        this.sessionGuard = sessionGuard;
+        this.sessionEventService = sessionEventService;
     }
 
     @GetMapping
@@ -40,9 +52,20 @@ public class UserController {
 
     @PatchMapping("/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Update user role (ADMIN only)")
-    public ResponseEntity<UserResponse> updateRole(@PathVariable String id, @Valid @RequestBody UpdateRoleRequest request) {
-        return ResponseEntity.ok(authService.updateRole(id, request.getRole()));
+    @Operation(summary = "Update user role (ADMIN + fresh auth)")
+    public ResponseEntity<UserResponse> updateRole(
+            @PathVariable String id,
+            @Valid @RequestBody UpdateRoleRequest request,
+            Authentication auth,
+            HttpServletRequest httpReq
+    ) {
+        sessionGuard.requireFreshAuth(httpReq, "update user role");
+        UserResponse updated = authService.updateRole(id, request.getRole());
+        sessionEventService.record(id, updated.getEmail(), null, "ADMIN_ROLE_UPDATED",
+                RiskLevel.HIGH, 60, null, null, null,
+                "Admin changed role for '" + updated.getEmail() + "' to " + request.getRole().name() + ".",
+                auth.getName(), Map.of("newRole", request.getRole().name()), true);
+        return ResponseEntity.ok(updated);
     }
 
     @GetMapping("/preferences")

@@ -42,6 +42,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "You do not have permission to perform this action", null);
     }
 
+    @ExceptionHandler(StepUpRequiredException.class)
+    public ResponseEntity<Map<String, Object>> handleStepUpRequired(StepUpRequiredException ex) {
+        return build(HttpStatus.FORBIDDEN, ex.getMessage(), Map.of("code", ex.getCode()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> fieldErrors = new LinkedHashMap<>();

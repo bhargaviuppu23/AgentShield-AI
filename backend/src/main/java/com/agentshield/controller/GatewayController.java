@@ -11,15 +11,18 @@ import com.agentshield.model.User;
 import com.agentshield.repository.ToolCallRepository;
 import com.agentshield.repository.ToolExecutionResultRepository;
 import com.agentshield.security.SecurityUtils;
+import com.agentshield.security.SessionSecurityGuard;
 import com.agentshield.service.AgentRuntimeService;
 import com.agentshield.service.AgentService;
 import com.agentshield.service.AuthService;
 import com.agentshield.service.SecurityGatewayService;
+import com.agentshield.service.SessionAnomalyService;
 import com.agentshield.tools.AgentToolDefinition;
 import com.agentshield.tools.ToolExecutionService;
 import com.agentshield.tools.ToolRegistry;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -54,6 +57,8 @@ public class GatewayController {
     private final AuthService authService;
     private final ToolCallRepository toolCallRepo;
     private final ToolExecutionResultRepository execResultRepo;
+    private final SessionSecurityGuard sessionGuard;
+    private final SessionAnomalyService sessionAnomalyService;
 
     public GatewayController(
             LlmProviderRegistry llmRegistry,
@@ -64,7 +69,9 @@ public class GatewayController {
             AgentService agentService,
             AuthService authService,
             ToolCallRepository toolCallRepo,
-            ToolExecutionResultRepository execResultRepo
+            ToolExecutionResultRepository execResultRepo,
+            SessionSecurityGuard sessionGuard,
+            SessionAnomalyService sessionAnomalyService
     ) {
         this.llmRegistry = llmRegistry;
         this.toolRegistry = toolRegistry;
@@ -75,6 +82,8 @@ public class GatewayController {
         this.authService = authService;
         this.toolCallRepo = toolCallRepo;
         this.execResultRepo = execResultRepo;
+        this.sessionGuard = sessionGuard;
+        this.sessionAnomalyService = sessionAnomalyService;
     }
 
     public static class RuntimeRunRequest {
@@ -136,8 +145,10 @@ public class GatewayController {
     @Operation(summary = "Execute a natural-language task through the real Gemini tool-using AI agent runtime + Security Gateway")
     public ResponseEntity<Map<String, Object>> executeRuntime(
             @Valid @RequestBody RuntimeRunRequest request,
-            Authentication auth
+            Authentication auth,
+            HttpServletRequest httpReq
     ) {
+        sessionGuard.requireVerifiedSession(httpReq, "execute AI agent runtime");
         User user = authService.getByEmail(auth.getName());
         return ResponseEntity.ok(runtimeService.runAgentSession(
                 request.getAgentId(),
@@ -153,8 +164,10 @@ public class GatewayController {
     @Operation(summary = "Directly submit a tool call through the Security Gateway (independent of LLM availability)")
     public ResponseEntity<Map<String, Object>> evaluateTool(
             @Valid @RequestBody DirectToolRequest request,
-            Authentication auth
+            Authentication auth,
+            HttpServletRequest httpReq
     ) {
+        sessionGuard.requireVerifiedSession(httpReq, "evaluate tool '" + request.getToolId() + "'");
         Agent agent = agentService.findById(request.getAgentId());
         String traceId = "gw-" + UUID.randomUUID().toString().substring(0, 8);
         ToolCall evaluated = gatewayService.evaluateToolCall(
@@ -169,6 +182,13 @@ public class GatewayController {
                 "DIRECT_GATEWAY",
                 false,
                 1
+        );
+
+        sessionAnomalyService.recordToolOutcomeAndCheckPattern(
+                sessionGuard.getContext(httpReq),
+                request.getToolId(),
+                evaluated.getGatewayDecision() == Decision.BLOCK,
+                evaluated.getRiskScore()
         );
 
         ToolExecutionResult execResult = null;

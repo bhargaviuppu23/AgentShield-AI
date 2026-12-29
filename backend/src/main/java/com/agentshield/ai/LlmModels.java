@@ -15,7 +15,17 @@ public final class LlmModels {
 
     public record ProposedToolCall(
             String name,
-            Map<String, Object> arguments
+            Map<String, Object> arguments,
+            String thoughtSignature
+    ) {
+        public ProposedToolCall(String name, Map<String, Object> arguments) {
+            this(name, arguments, null);
+        }
+    }
+
+    public record FunctionResponsePart(
+            String name,
+            Map<String, Object> payload
     ) {}
 
     public record ChatMessage(
@@ -23,18 +33,35 @@ public final class LlmModels {
             String text,
             List<ProposedToolCall> toolCalls,
             String functionResponseName,
-            Map<String, Object> functionResponsePayload
+            Map<String, Object> functionResponsePayload,
+            List<FunctionResponsePart> functionResponses
     ) {
+        public ChatMessage(
+                String role,
+                String text,
+                List<ProposedToolCall> toolCalls,
+                String functionResponseName,
+                Map<String, Object> functionResponsePayload
+        ) {
+            this(role, text, toolCalls, functionResponseName, functionResponsePayload, List.of());
+        }
+
         public static ChatMessage userText(String text) {
-            return new ChatMessage("user", text, List.of(), null, null);
+            return new ChatMessage("user", text, List.of(), null, null, List.of());
         }
 
         public static ChatMessage modelTurn(String text, List<ProposedToolCall> toolCalls) {
-            return new ChatMessage("model", text, toolCalls != null ? toolCalls : List.of(), null, null);
+            return new ChatMessage("model", text, toolCalls != null ? toolCalls : List.of(), null, null, List.of());
         }
 
         public static ChatMessage functionResponse(String toolName, Map<String, Object> payload) {
-            return new ChatMessage("function", null, List.of(), toolName, payload);
+            return new ChatMessage("function", null, List.of(), toolName, payload,
+                    List.of(new FunctionResponsePart(toolName, payload)));
+        }
+
+        public static ChatMessage functionResponses(List<FunctionResponsePart> responses) {
+            return new ChatMessage("function", null, List.of(), null, null,
+                    responses != null ? responses : List.of());
         }
     }
 

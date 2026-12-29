@@ -12,6 +12,8 @@ public class UserResponse {
     private String email;
     private Role role;
     private Map<String, Object> preferences;
+    private boolean mfaEnabled;
+    private Instant lastLoginAt;
     private Instant createdAt;
 
     public static UserResponse from(User user) {
@@ -21,6 +23,8 @@ public class UserResponse {
         dto.email = user.getEmail();
         dto.role = user.getRole();
         dto.preferences = user.getPreferences();
+        dto.mfaEnabled = user.isMfaEnabled();
+        dto.lastLoginAt = user.getLastLoginAt();
         dto.createdAt = user.getCreatedAt();
         return dto;
     }
@@ -35,6 +39,10 @@ public class UserResponse {
     public void setRole(Role role) { this.role = role; }
     public Map<String, Object> getPreferences() { return preferences; }
     public void setPreferences(Map<String, Object> preferences) { this.preferences = preferences; }
+    public boolean isMfaEnabled() { return mfaEnabled; }
+    public void setMfaEnabled(boolean mfaEnabled) { this.mfaEnabled = mfaEnabled; }
+    public Instant getLastLoginAt() { return lastLoginAt; }
+    public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

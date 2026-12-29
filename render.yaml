@@ -23,7 +23,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: AI_MODEL
-        value: gemini-2.0-flash
+        value: gemini-3.8-flash
       - key: ENABLE_LLM_CLASSIFIER
         value: "true"
       - key: APPROVAL_EXPIRY_MINUTES
