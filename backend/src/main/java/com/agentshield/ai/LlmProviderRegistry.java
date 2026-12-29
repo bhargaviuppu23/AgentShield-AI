@@ -33,11 +33,18 @@ public class LlmProviderRegistry {
 
     public Map<String, Object> getStatus() {
         LlmProvider active = getActiveProvider();
-        return Map.of(
-                "provider", active != null ? active.getProviderName() : activeProviderName,
-                "model", active != null ? active.getModelName() : "unknown",
-                "configured", active != null && active.isConfigured(),
-                "availableProviders", providers.keySet().stream().sorted().toList()
-        );
+        java.util.Map<String, Object> status = new java.util.LinkedHashMap<>();
+        status.put("provider", active != null ? active.getProviderName() : activeProviderName);
+        status.put("model", active != null ? active.getModelName() : "unknown");
+        status.put("configured", active != null && active.isConfigured());
+        status.put("availableProviders", providers.keySet().stream().sorted().toList());
+        if (active instanceof GeminiLlmProvider gemini) {
+            status.put("verifiedConnected", gemini.getLastSuccessfulCallAt() != null);
+            status.put("lastSuccessfulCallAt", gemini.getLastSuccessfulCallAt());
+            status.put("lastError", gemini.getLastError());
+        } else {
+            status.put("verifiedConnected", false);
+        }
+        return status;
     }
 }

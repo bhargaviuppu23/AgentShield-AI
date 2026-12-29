@@ -96,7 +96,10 @@ const WorkspacePage = () => {
           <Cpu size={16} />
           {llmStatus?.configured ? (
             <span>
-              <strong>Live AI Runtime Ready:</strong> Provider <span className="mono">{llmStatus.provider}</span> · Model <span className="mono">{llmStatus.model}</span> · {llmStatus.registeredTools} tools registered behind Zero-Trust Security Gateway.
+              <strong>{llmStatus.verifiedConnected ? 'Live AI Verified Connected:' : 'AI Key Configured (Not Yet Called):'}</strong>{' '}
+              Provider <span className="mono">{llmStatus.provider}</span> · Model <span className="mono">{llmStatus.model}</span> · {llmStatus.registeredTools} tools registered behind Zero-Trust Security Gateway.
+              {llmStatus.lastSuccessfulCallAt && <> · Last verified: {formatDateTime(llmStatus.lastSuccessfulCallAt)}</>}
+              {llmStatus.lastError && <> · Last error: <span style={{ color: '#fca5a5' }}>{llmStatus.lastError}</span></>}
             </span>
           ) : (
             <span>

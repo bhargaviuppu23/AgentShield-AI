@@ -158,7 +158,7 @@ const DocumentsPage = () => {
           <div className="table-wrap">
             <table className="table">
               <thead>
-                <tr><th>Document</th><th>Category</th><th>Permission</th><th>Scan Status</th><th>Risk</th><th>Uploaded</th><th>Actions</th></tr>
+                <tr><th>Document</th><th>Category</th><th>Sensitivity</th><th>Permission</th><th>Scan Status</th><th>Risk</th><th>Uploaded</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {docs.map((d) => (
@@ -168,6 +168,11 @@ const DocumentsPage = () => {
                       <div className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{d.fileName} · {(d.sizeBytes / 1024).toFixed(1)} KB</div>
                     </td>
                     <td><span className="badge badge-info">{d.category}</span></td>
+                    <td>
+                      <span className={d.sensitivityLevel === 'RESTRICTED' ? 'badge badge-critical' : d.sensitivityLevel === 'CONFIDENTIAL' ? 'badge badge-high' : 'badge badge-low'}>
+                        {d.sensitivityLevel || 'INTERNAL'}
+                      </span>
+                    </td>
                     <td className="mono" style={{ fontSize: 10.5 }}>{d.requiredPermission}</td>
                     <td>
                       {d.flaggedUnsafe ? (
@@ -189,7 +194,7 @@ const DocumentsPage = () => {
                   </tr>
                 ))}
                 {docs.length === 0 && (
-                  <tr><td colSpan={7} style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>No documents found.</td></tr>
+                  <tr><td colSpan={8} style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>No documents found.</td></tr>
                 )}
               </tbody>
             </table>

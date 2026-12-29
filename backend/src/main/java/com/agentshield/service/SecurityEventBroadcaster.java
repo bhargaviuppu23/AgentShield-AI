@@ -71,7 +71,8 @@ public class SecurityEventBroadcaster {
             return "tool_call".equals(eventType)
                     || "security_alert".equals(eventType)
                     || "behaviour_anomaly".equals(eventType)
-                    || "document_flagged".equals(eventType);
+                    || "document_flagged".equals(eventType)
+                    || "attack_chain_incident".equals(eventType);
         }
         return false;
     }

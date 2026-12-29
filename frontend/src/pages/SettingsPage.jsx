@@ -206,6 +206,7 @@ const SettingsPage = () => {
                       >
                         <option value="ADMIN">ADMIN</option>
                         <option value="SECURITY_ANALYST">SECURITY_ANALYST</option>
+                        <option value="AUTHORIZED_USER">AUTHORIZED_USER</option>
                       </select>
                     </td>
                   </tr>

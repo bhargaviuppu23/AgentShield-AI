@@ -129,6 +129,10 @@ export const documentsApi = {
 export const investigationApi = {
   traces: (params) => api.get('/investigation/traces', { params }),
   timeline: (traceId) => api.get(`/investigation/traces/${traceId}`),
+  incidents: () => api.get('/investigation/incidents'),
+  resolveIncident: (id) => api.put(`/investigation/incidents/${id}/resolve`),
+  auditLogs: () => api.get('/investigation/audit-logs'),
+  verifyAuditChain: () => api.get('/investigation/audit-logs/verify'),
 };
 
 export const behaviourApi = {

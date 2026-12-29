@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { GitBranch, RefreshCw, Clock } from 'lucide-react';
+import { GitBranch, RefreshCw, Clock, ShieldCheck, AlertOctagon, CheckCircle2 } from 'lucide-react';
 import { agentsApi, investigationApi, extractErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import LoadingState from '../components/LoadingState';
@@ -9,6 +9,9 @@ const InvestigationPage = () => {
   const toast = useToast();
   const [agents, setAgents] = useState([]);
   const [traces, setTraces] = useState([]);
+  const [incidents, setIncidents] = useState([]);
+  const [auditCheck, setAuditCheck] = useState(null);
+  const [verifying, setVerifying] = useState(false);
   const [selectedTrace, setSelectedTrace] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ agentId: '', severity: '', decision: '', search: '' });
@@ -17,9 +20,13 @@ const InvestigationPage = () => {
     try {
       const params = {};
       Object.entries(filters).forEach(([k, v]) => { if (v) params[k] = v; });
-      const res = await investigationApi.traces(params);
-      const list = res.data || [];
+      const [trRes, incRes] = await Promise.all([
+        investigationApi.traces(params),
+        investigationApi.incidents(),
+      ]);
+      const list = trRes.data || [];
       setTraces(list);
+      setIncidents(incRes.data || []);
       if (list.length > 0 && !selectedTrace) setSelectedTrace(list[0]);
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -27,6 +34,30 @@ const InvestigationPage = () => {
       setLoading(false);
     }
   }, [filters, selectedTrace, toast]);
+
+  const handleVerifyAudit = async () => {
+    setVerifying(true);
+    try {
+      const res = await investigationApi.verifyAuditChain();
+      setAuditCheck(res.data);
+      if (res.data.valid) toast.success(`Audit chain intact (${res.data.totalEntries} entries).`);
+      else toast.error(`Audit integrity alert: ${res.data.message}`);
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResolveIncident = async (id) => {
+    try {
+      await investigationApi.resolveIncident(id);
+      toast.success('Attack-chain incident resolved.');
+      await loadTraces();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    }
+  };
 
   useEffect(() => {
     agentsApi.list().then((res) => setAgents(res.data || [])).catch(() => {});
@@ -45,7 +76,12 @@ const InvestigationPage = () => {
             <div className="panel-title"><GitBranch size={17} color="var(--accent-cyan)" /> Attack Replay & Incident Investigation</div>
             <div className="panel-subtitle">Inspect ordered, timestamped security timelines across user input, tool interception, detection, risk scoring, and decisions</div>
           </div>
-          <button className="btn btn-secondary btn-sm" onClick={loadTraces}><RefreshCw size={13} /> Refresh</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-primary btn-sm" onClick={handleVerifyAudit} disabled={verifying}>
+              <ShieldCheck size={14} /> {verifying ? 'Verifying...' : 'Verify SHA-256 Audit Chain'}
+            </button>
+            <button className="btn btn-secondary btn-sm" onClick={loadTraces}><RefreshCw size={13} /> Refresh</button>
+          </div>
         </div>
 
         <div className="toolbar" style={{ marginBottom: 0 }}>
@@ -69,6 +105,49 @@ const InvestigationPage = () => {
           </select>
         </div>
       </div>
+
+      {auditCheck && (
+        <div className={`banner ${auditCheck.valid ? 'banner-info' : 'banner-error'}`}>
+          <span>
+            <strong>{auditCheck.valid ? 'Audit Chain INTACT:' : 'AUDIT TAMPERING DETECTED:'}</strong> {auditCheck.message}{' '}
+            <span style={{ fontSize: 11.5, opacity: 0.85 }}>({auditCheck.guaranteeNote})</span>
+          </span>
+        </div>
+      )}
+
+      {incidents.length > 0 && (
+        <div className="panel" style={{ marginBottom: 18 }}>
+          <div className="panel-header">
+            <div className="panel-title"><AlertOctagon size={16} color="#ef4444" /> Correlated Attack-Chain Incidents ({incidents.length})</div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {incidents.map((inc) => (
+              <div key={inc.id} style={{ padding: 12, borderRadius: 10, background: 'var(--bg-input)', border: '1px solid rgba(239,68,68,0.35)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <div>
+                    <strong>{inc.title}</strong>
+                    <span className="badge badge-critical mono" style={{ marginLeft: 8, fontSize: 9.5 }}>{inc.chainType}</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <span className={badgeClass(inc.severity)}>{inc.severity}</span>
+                    {inc.resolved ? (
+                      <span className="badge badge-resolved">RESOLVED</span>
+                    ) : (
+                      <button className="btn btn-success btn-sm" onClick={() => handleResolveIncident(inc.id)}>
+                        <CheckCircle2 size={13} /> Resolve
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 5 }}>{inc.description}</div>
+                <div className="mono" style={{ fontSize: 11, color: '#fde68a', marginTop: 4 }}>
+                  Stages: {(inc.matchedStages || []).join(' → ')} · Session: {inc.sessionId}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <LoadingState message="Loading investigation timelines..." />

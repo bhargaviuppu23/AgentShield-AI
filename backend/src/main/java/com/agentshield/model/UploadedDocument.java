@@ -29,6 +29,8 @@ public class UploadedDocument {
 
     private String category; // HR | FINANCE | POLICY | GENERAL
 
+    private String sensitivityLevel = "INTERNAL"; // PUBLIC | INTERNAL | CONFIDENTIAL | RESTRICTED
+
     private Permission requiredPermission = Permission.READ_EMPLOYEE_DATA;
 
     private List<String> allowedRoles = new ArrayList<>();
@@ -93,6 +95,8 @@ public class UploadedDocument {
     public void setExtractedText(String extractedText) { this.extractedText = extractedText; }
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
+    public String getSensitivityLevel() { return sensitivityLevel; }
+    public void setSensitivityLevel(String sensitivityLevel) { this.sensitivityLevel = sensitivityLevel; }
     public Permission getRequiredPermission() { return requiredPermission; }
     public void setRequiredPermission(Permission requiredPermission) { this.requiredPermission = requiredPermission; }
     public List<String> getAllowedRoles() { return allowedRoles; }

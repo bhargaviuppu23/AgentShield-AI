@@ -2,5 +2,6 @@ package com.agentshield.enums;
 
 public enum Role {
     ADMIN,
-    SECURITY_ANALYST
+    SECURITY_ANALYST,
+    AUTHORIZED_USER
 }

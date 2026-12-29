@@ -28,6 +28,7 @@ import com.agentshield.repository.SecurityAlertRepository;
 import com.agentshield.repository.ToolCallRepository;
 import com.agentshield.tools.AgentToolDefinition;
 import com.agentshield.tools.ToolRegistry;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -55,8 +56,11 @@ public class SecurityGatewayService {
     private final ApprovalRequestRepository approvalRepo;
     private final SecurityAlertRepository alertRepo;
     private final SecurityEventBroadcaster broadcaster;
+    private final AuditLogService auditLogService;
+    private final AttackChainService attackChainService;
     private final int approvalExpiryMinutes;
 
+    @Autowired
     public SecurityGatewayService(
             AgentService agentService,
             ToolRegistry toolRegistry,
@@ -71,6 +75,8 @@ public class SecurityGatewayService {
             ApprovalRequestRepository approvalRepo,
             SecurityAlertRepository alertRepo,
             SecurityEventBroadcaster broadcaster,
+            AuditLogService auditLogService,
+            AttackChainService attackChainService,
             @Value("${app.approval.expiry-minutes:60}") int approvalExpiryMinutes
     ) {
         this.agentService = agentService;
@@ -86,7 +92,33 @@ public class SecurityGatewayService {
         this.approvalRepo = approvalRepo;
         this.alertRepo = alertRepo;
         this.broadcaster = broadcaster;
+        this.auditLogService = auditLogService;
+        this.attackChainService = attackChainService;
         this.approvalExpiryMinutes = approvalExpiryMinutes;
+    }
+
+    /**
+     * Backward-compatible constructor for existing unit tests without audit/attack-chain beans.
+     */
+    public SecurityGatewayService(
+            AgentService agentService,
+            ToolRegistry toolRegistry,
+            PromptInjectionDetector promptInjectionDetector,
+            MaliciousInstructionDetector maliciousInstructionDetector,
+            InstructionConflictDetector conflictDetector,
+            RiskScoringEngine riskScoringEngine,
+            LlmProviderRegistry llmRegistry,
+            BehaviourMonitoringService behaviourService,
+            InvestigationService investigationService,
+            ToolCallRepository toolCallRepo,
+            ApprovalRequestRepository approvalRepo,
+            SecurityAlertRepository alertRepo,
+            SecurityEventBroadcaster broadcaster,
+            int approvalExpiryMinutes
+    ) {
+        this(agentService, toolRegistry, promptInjectionDetector, maliciousInstructionDetector,
+                conflictDetector, riskScoringEngine, llmRegistry, behaviourService, investigationService,
+                toolCallRepo, approvalRepo, alertRepo, broadcaster, null, null, approvalExpiryMinutes);
     }
 
     public ToolCall evaluateToolCall(
@@ -409,12 +441,36 @@ public class SecurityGatewayService {
         if (anomaly != null) {
             investigationService.record(
                     traceId, sessionId, null, saved.getId(), agent.getId(), agent.getName(),
-                    "BEHAVIOUR_ANOMALY", seq,
+                    "BEHAVIOUR_ANOMALY", seq++,
                     "Behaviour Anomaly: " + anomaly.getTitle(),
                     anomaly.getEvidence(),
                     anomaly.getSeverity(), null, anomaly.getAnomalyType(),
                     Map.of("behaviourEventId", anomaly.getId())
             );
+        }
+
+        // Persist tamper-evident SHA-256 hash-chained audit entry
+        if (auditLogService != null) {
+            auditLogService.append(
+                    userEmail, agent.getId(), sessionId, saved.getId(),
+                    "GATEWAY_DECISION", saved.getRiskScore(), saved.getGatewayDecision().name(),
+                    saved.getExplanation(), saved.getToolId(), saved.getStatus().name()
+            );
+        }
+
+        // Correlate multi-step attack chains across the session
+        if (attackChainService != null) {
+            var incident = attackChainService.correlateSession(agent, sessionId, saved, sessionTaintedByUntrustedContent);
+            if (incident != null) {
+                investigationService.record(
+                        traceId, sessionId, null, saved.getId(), agent.getId(), agent.getName(),
+                        "ATTACK_CHAIN", seq,
+                        "Attack Chain Detected: " + incident.getChainType(),
+                        incident.getEvidence(),
+                        incident.getSeverity(), saved.getGatewayDecision(), incident.getChainType(),
+                        Map.of("incidentId", incident.getId())
+                );
+            }
         }
 
         broadcastToolEvent(saved);

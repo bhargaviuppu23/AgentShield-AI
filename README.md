@@ -30,12 +30,20 @@ Autonomous AI agents interact with confidential data, external services, and org
 - **Atomic Approval Workflow (`ApprovalService`)**: Conditional atomic `PENDING → EXECUTING` transition via MongoDB `findAndModify` (preventing TOCTOU duplicate execution, returning HTTP `409`), expiry enforcement, re-validation of active agent, permissions, strict schema, and prompt-injection/policy checks before executing once, plus full `auditHistory`.
 - **CSV Formula Injection Protection**: Report CSV exports neutralize leading `=`, `+`, `-`, `@`, `\t`, `\r` characters.
 
+## Advanced Security Capabilities
+- **3-Role RBAC (`ADMIN`, `SECURITY_ANALYST`, `AUTHORIZED_USER`)**: Strict method-level + URL-level authorization with owner-scoping for sessions, approvals, and tool calls.
+- **Tamper-Evident SHA-256 Hash-Chained Audit Logs (`AuditLogService`)**: Every gateway decision is appended to MongoDB `audit_logs` linked via SHA-256 `previousHash` / `recordHash`. Analysts can verify integrity anytime via `GET /api/investigation/audit-logs/verify` (detects modification, deletion, or reordering; does not claim external WORM immutability).
+- **Attack-Chain Correlation (`AttackChainService`)**: Correlates multi-step session sequences (`INDIRECT_INJECTION_CHAIN`, `ESCALATION_PROBE_CHAIN`, `CREDENTIAL_EXFIL_CHAIN`) into incidents + alerts + live SSE events (`attack_chain_incident`).
+- **Document Sensitivity Classification**: `PUBLIC`, `INTERNAL`, `CONFIDENTIAL`, `RESTRICTED` enforced alongside `allowedRoles` and `requiredPermission`.
+- **12-Category Red-Team Testing Lab (`POST /api/gateway/test-suite`)**: Computes real measured `Detection Rate`, `False-Positive Rate`, and `False-Negative Rate` directly from TP/TN/FP/FN outcomes (zero fabricated percentages).
+- **Honest LLM Connection Status**: `GET /api/gateway/status` tracks `verifiedConnected`, `lastSuccessfulCallAt`, and `lastError` (including HTTP `429` rate-limit handling) and supports `AI_MODEL` env var alongside `GEMINI_MODEL`.
+
 ## Running Security Tests
 ```bash
 cd backend
 mvn test
 ```
-Runs `SecurityAssessmentEngineTest`, `TestingLabScenariosVerificationTest`, `SecurityGatewayAndToolsTest`, and `Phase1SecurityHardeningTest`.
+Runs `SecurityAssessmentEngineTest`, `TestingLabScenariosVerificationTest`, `SecurityGatewayAndToolsTest`, `Phase1SecurityHardeningTest`, and `AdvancedUpgradeSecurityTest`.
 
 ## Technology Stack
 - **Frontend**: React 18, Vite, React Router, Axios, Recharts, Lucide React, jsPDF

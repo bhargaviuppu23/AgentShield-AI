@@ -36,6 +36,8 @@ public class GeminiLlmProvider implements LlmProvider {
     private final boolean classifierEnabled;
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
+    private volatile String lastSuccessfulCallAt;
+    private volatile String lastError;
 
     public GeminiLlmProvider(
             @Value("${app.ai.gemini.api-key:}") String apiKey,
@@ -67,6 +69,14 @@ public class GeminiLlmProvider implements LlmProvider {
     @Override
     public boolean isConfigured() {
         return !apiKey.isBlank();
+    }
+
+    public String getLastSuccessfulCallAt() {
+        return lastSuccessfulCallAt;
+    }
+
+    public String getLastError() {
+        return lastError;
     }
 
     @Override
@@ -254,6 +264,10 @@ public class GeminiLlmProvider implements LlmProvider {
                 .build();
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == 429) {
+            this.lastError = "Rate limited by Gemini API (HTTP 429).";
+            throw new LlmUnavailableException(getProviderName(), "Gemini API rate limit exceeded (HTTP 429). Retry shortly or use deterministic Security Analysis.");
+        }
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             String errSummary = "HTTP " + response.statusCode();
             try {
@@ -261,8 +275,11 @@ public class GeminiLlmProvider implements LlmProvider {
                 String msg = errNode.path("error").path("message").asText("");
                 if (!msg.isBlank()) errSummary += ": " + msg;
             } catch (Exception ignored) {}
+            this.lastError = errSummary;
             throw new LlmUnavailableException(getProviderName(), "Gemini API error (" + errSummary + ").");
         }
+        this.lastSuccessfulCallAt = java.time.Instant.now().toString();
+        this.lastError = null;
         return objectMapper.readTree(response.body());
     }
 }

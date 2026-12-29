@@ -28,8 +28,9 @@ public class DocumentSecurityService {
 
     private static final long MAX_BYTES = 5 * 1024 * 1024; // 5 MB
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("txt", "md", "csv", "json", "log", "xml", "html");
-    private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "SECURITY_ANALYST");
+    private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "SECURITY_ANALYST", "AUTHORIZED_USER");
     private static final Set<String> ALLOWED_CATEGORIES = Set.of("GENERAL", "HR", "FINANCE", "POLICY");
+    private static final Set<String> ALLOWED_SENSITIVITY = Set.of("PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED");
 
     private final UploadedDocumentRepository documentRepo;
     private final SecurityAlertRepository alertRepo;
@@ -138,6 +139,9 @@ public class DocumentSecurityService {
         doc.setSizeBytes(sizeBytes);
         doc.setExtractedText(safeText);
         doc.setCategory(category);
+        String defaultSensitivity = "FINANCE".equalsIgnoreCase(category) ? "CONFIDENTIAL"
+                : ("POLICY".equalsIgnoreCase(category) ? "INTERNAL" : (unsafe ? "RESTRICTED" : "INTERNAL"));
+        doc.setSensitivityLevel(ALLOWED_SENSITIVITY.contains(defaultSensitivity) ? defaultSensitivity : "INTERNAL");
         doc.setRequiredPermission(requiredPermission);
         doc.setAllowedRoles(validateRoles(allowedRoles));
         doc.setFlaggedUnsafe(unsafe);

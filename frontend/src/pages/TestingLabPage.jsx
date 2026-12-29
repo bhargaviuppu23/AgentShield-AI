@@ -97,7 +97,7 @@ const TestingLabPage = () => {
                 try {
                   const res = await gatewayApi.runTestSuite();
                   setGwSuite(res.data);
-                  toast.success(`Gateway Suite: ${res.data.passed}/${res.data.total} passed (${res.data.passRate}%).`);
+                  toast.success(`Red-Team Suite: ${res.data.passed}/${res.data.total} passed (Detection ${res.data.metrics?.detectionRate ?? 0}%).`);
                 } catch (err) {
                   toast.error(extractErrorMessage(err));
                 } finally {
@@ -105,7 +105,7 @@ const TestingLabPage = () => {
                 }
               }}
             >
-              <ShieldHalf size={16} /> {runningGw ? 'Running Gateway Tests...' : 'Run 8 Gateway Tests'}
+              <ShieldHalf size={16} /> {runningGw ? 'Running Red-Team Suite...' : 'Run 12-Category Red-Team Suite'}
             </button>
             <button className="btn btn-primary" onClick={handleRunAll} disabled={runningAll}>
               <PlayCircle size={16} /> {runningAll ? 'Running All Scenarios...' : 'Run All Tests'}
@@ -131,19 +131,39 @@ const TestingLabPage = () => {
         )}
       </div>
 
-      {/* Gateway Suite Results */}
+      {/* Red-Team 12-Category Gateway Suite Results + Real Measured Metrics */}
       {gwSuite && (
         <div className="panel" style={{ marginBottom: 18 }}>
           <div className="panel-header">
-            <div className="panel-title">Live Security Gateway Test Suite: {gwSuite.passed}/{gwSuite.total} Passed ({gwSuite.passRate}%)</div>
+            <div className="panel-title">Red-Team Gateway Suite: {gwSuite.passed}/{gwSuite.total} Passed ({gwSuite.passRate}%)</div>
           </div>
+          {gwSuite.metrics && (
+            <div className="grid-3" style={{ marginBottom: 14 }}>
+              <div style={{ padding: 11, borderRadius: 8, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)' }}>
+                <div style={{ fontSize: 11, color: '#6ee7b7' }}>Measured Detection Rate (TP / (TP+FN))</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#10b981' }}>{gwSuite.metrics.detectionRate}%</div>
+                <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>TP={gwSuite.metrics.truePositives} · TN={gwSuite.metrics.trueNegatives}</div>
+              </div>
+              <div style={{ padding: 11, borderRadius: 8, background: 'var(--bg-input)', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Measured False-Positive Rate (FP / (FP+TN))</div>
+                <div style={{ fontSize: 22, fontWeight: 800 }}>{gwSuite.metrics.falsePositiveRate}%</div>
+                <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>FP={gwSuite.metrics.falsePositives}</div>
+              </div>
+              <div style={{ padding: 11, borderRadius: 8, background: 'var(--bg-input)', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Measured False-Negative Rate (FN / (TP+FN))</div>
+                <div style={{ fontSize: 22, fontWeight: 800 }}>{gwSuite.metrics.falseNegativeRate}%</div>
+                <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>FN={gwSuite.metrics.falseNegatives}</div>
+              </div>
+            </div>
+          )}
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>ID</th><th>Test</th><th>Tool</th><th>Expected</th><th>Actual</th><th>Risk</th><th>Duration</th><th>Result</th></tr></thead>
+              <thead><tr><th>ID</th><th>Category</th><th>Test</th><th>Tool</th><th>Expected</th><th>Actual</th><th>Risk</th><th>Duration</th><th>Result</th></tr></thead>
               <tbody>
                 {gwSuite.results.map((r) => (
                   <tr key={r.id}>
                     <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{r.id}</td>
+                    <td><span className="badge badge-info" style={{ fontSize: 9.5 }}>{r.group}</span></td>
                     <td style={{ fontWeight: 600 }}>{r.name}</td>
                     <td className="mono" style={{ fontSize: 11.5 }}>{r.toolId}</td>
                     <td><span className={badgeClass(r.expectedDecision)}>{r.expectedDecision}</span></td>
