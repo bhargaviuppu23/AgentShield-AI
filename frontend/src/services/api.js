@@ -1,0 +1,124 @@
+import axios from 'axios';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 20000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('agentshield_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      const path = window.location.pathname;
+      if (path !== '/login' && path !== '/register') {
+        localStorage.removeItem('agentshield_token');
+        localStorage.removeItem('agentshield_user');
+        window.dispatchEvent(new CustomEvent('agentshield:unauthorized'));
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const extractErrorMessage = (err) => {
+  if (!err?.response) {
+    return 'Unable to reach the AgentShield backend server. Please verify the API is running.';
+  }
+  const data = err.response.data;
+  if (data?.details && typeof data.details === 'object') {
+    return Object.values(data.details).join(' · ');
+  }
+  return data?.message || data?.error || 'Request failed. Please try again.';
+};
+
+export const authApi = {
+  register: (payload) => api.post('/auth/register', payload),
+  login: (payload) => api.post('/auth/login', payload),
+  me: () => api.get('/auth/me'),
+};
+
+export const usersApi = {
+  list: () => api.get('/users'),
+  updateRole: (id, role) => api.patch(`/users/${id}/role`, { role }),
+  getPreferences: () => api.get('/users/preferences'),
+  updatePreferences: (prefs) => api.put('/users/preferences', prefs),
+};
+
+export const agentsApi = {
+  list: () => api.get('/agents'),
+  get: (id) => api.get(`/agents/${id}`),
+  create: (payload) => api.post('/agents', payload),
+  update: (id, payload) => api.put(`/agents/${id}`, payload),
+  remove: (id) => api.delete(`/agents/${id}`),
+  updateStatus: (id, status) => api.patch(`/agents/${id}/status`, { status }),
+  getPermissions: (id) => api.get(`/agents/${id}/permissions`),
+  updatePermissions: (id, permissions) => api.put(`/agents/${id}/permissions`, { permissions }),
+  getInteractions: (id) => api.get(`/agents/${id}/interactions`),
+};
+
+export const permissionsApi = {
+  catalog: () => api.get('/permissions'),
+  policies: () => api.get('/permissions/policies'),
+};
+
+export const securityApi = {
+  analyze: (payload) => api.post('/security/analyze', payload),
+  simulate: (payload) => api.post('/security/simulate', payload),
+  seedDemo: () => api.post('/security/seed-demo'),
+};
+
+export const interactionsApi = {
+  list: (params) => api.get('/interactions', { params }),
+  get: (id) => api.get(`/interactions/${id}`),
+  approve: (id, note) => api.post(`/interactions/${id}/approve`, { note }),
+  reject: (id, note) => api.post(`/interactions/${id}/reject`, { note }),
+};
+
+export const dashboardApi = {
+  stats: () => api.get('/dashboard/stats'),
+  riskDistribution: () => api.get('/dashboard/risk-distribution'),
+  threatDistribution: () => api.get('/dashboard/threat-distribution'),
+  agentActivity: () => api.get('/dashboard/agent-activity'),
+  timeline: () => api.get('/dashboard/timeline'),
+  activity: () => api.get('/dashboard/activity'),
+};
+
+export const alertsApi = {
+  list: (params) => api.get('/alerts', { params }),
+  get: (id) => api.get(`/alerts/${id}`),
+  acknowledge: (id) => api.put(`/alerts/${id}/acknowledge`),
+  resolve: (id) => api.put(`/alerts/${id}/resolve`),
+};
+
+export const reportsApi = {
+  list: () => api.get('/reports'),
+  generate: (payload) => api.post('/reports/generate', payload),
+  get: (id) => api.get(`/reports/${id}`),
+  exportCsv: (id) => api.get(`/reports/${id}/export/csv`, { responseType: 'blob' }),
+};
+
+export const testingApi = {
+  scenarios: () => api.get('/testing/scenarios'),
+  execute: (id) => api.post(`/testing/scenarios/${id}/execute`),
+  runAll: () => api.post('/testing/run-all'),
+  history: () => api.get('/testing/results'),
+};
+
+export const healthApi = {
+  check: () => api.get('/health'),
+};
+
+export default api;

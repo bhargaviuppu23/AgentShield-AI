@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+.m2/
+
+# Build outputs
+frontend/dist/
+backend/target/
+*.jar
+*.war
+
+# Environment & Secrets (NEVER COMMIT)
+.env
+.env.local
+.env.*.local
+frontend/.env
+backend/.env
+*.pem
+*.key
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+logs/

@@ -1,0 +1,398 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Bot, Activity, ShieldCheck, ShieldX, Clock, AlertOctagon,
+  RefreshCw, Database, ArrowRight, Bell, TrendingUp
+} from 'lucide-react';
+import {
+  ResponsiveContainer, PieChart, Pie, Cell, Tooltip,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  AreaChart, Area, Legend
+} from 'recharts';
+import { dashboardApi, securityApi, extractErrorMessage } from '../services/api';
+import { useToast } from '../context/ToastContext';
+import LoadingState from '../components/LoadingState';
+import EmptyState from '../components/EmptyState';
+import { badgeClass, formatCategory, formatDateTime, riskColor, truncate } from '../utils/format';
+
+const RISK_COLORS = {
+  LOW: '#10b981',
+  MEDIUM: '#f59e0b',
+  HIGH: '#f97316',
+  CRITICAL: '#ef4444',
+};
+
+const tooltipStyle = {
+  backgroundColor: '#0c1730',
+  border: '1px solid rgba(56, 189, 248, 0.35)',
+  borderRadius: 8,
+  color: '#f1f5f9',
+  fontSize: 12,
+};
+
+const DashboardPage = () => {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [seeding, setSeeding] = useState(false);
+
+  const [stats, setStats] = useState(null);
+  const [riskDist, setRiskDist] = useState([]);
+  const [threatDist, setThreatDist] = useState([]);
+  const [agentActivity, setAgentActivity] = useState([]);
+  const [timeline, setTimeline] = useState([]);
+  const [recent, setRecent] = useState({ recentInteractions: [], recentAlerts: [] });
+
+  const loadAll = useCallback(async () => {
+    setError('');
+    try {
+      const [s, r, t, a, tl, act] = await Promise.all([
+        dashboardApi.stats(),
+        dashboardApi.riskDistribution(),
+        dashboardApi.threatDistribution(),
+        dashboardApi.agentActivity(),
+        dashboardApi.timeline(),
+        dashboardApi.activity(),
+      ]);
+      setStats(s.data);
+      setRiskDist(r.data || []);
+      setThreatDist(t.data || []);
+      setAgentActivity(a.data || []);
+      setTimeline(tl.data || []);
+      setRecent(act.data || { recentInteractions: [], recentAlerts: [] });
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const handleLoadDemo = async () => {
+    setSeeding(true);
+    try {
+      const res = await securityApi.seedDemo();
+      toast.success(res.data?.message || 'Demonstration scenarios loaded.');
+      await loadAll();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  if (loading) return <LoadingState message="Fetching live security metrics from MongoDB..." />;
+
+  const kpis = [
+    { label: 'Total AI Agents', value: stats?.totalAgents ?? 0, icon: Bot, accent: '#06e6ff', hint: 'Monitored agents' },
+    { label: 'Total Interactions', value: stats?.totalInteractions ?? 0, icon: Activity, accent: '#3b82f6', hint: 'Evaluated requests' },
+    { label: 'Safe Interactions', value: stats?.safeInteractions ?? 0, icon: ShieldCheck, accent: '#10b981', hint: 'Decision: ALLOW' },
+    { label: 'Blocked Interactions', value: stats?.blockedInteractions ?? 0, icon: ShieldX, accent: '#ef4444', hint: 'Decision: BLOCK' },
+    { label: 'Pending Approvals', value: stats?.pendingHumanApprovals ?? 0, icon: Clock, accent: '#f59e0b', hint: 'Human review queue' },
+    { label: 'Critical Threats', value: stats?.criticalThreats ?? 0, icon: AlertOctagon, accent: '#f43f5e', hint: 'Risk score 80–100' },
+  ];
+
+  const isEmpty = (stats?.totalInteractions ?? 0) === 0;
+  const safeVsBlockedData = [
+    { name: 'Safe (ALLOW)', count: stats?.safeInteractions ?? 0, fill: '#10b981' },
+    { name: 'Blocked (BLOCK)', count: stats?.blockedInteractions ?? 0, fill: '#ef4444' },
+    { name: 'Pending Approval', count: stats?.pendingHumanApprovals ?? 0, fill: '#f59e0b' },
+  ];
+
+  return (
+    <div>
+      {error && (
+        <div className="banner banner-error">
+          <span>{error}</span>
+          <button className="btn btn-secondary btn-sm" onClick={loadAll}>Retry</button>
+        </div>
+      )}
+
+      {stats?.hasDemonstrationData && (
+        <div className="banner banner-warning">
+          <span><strong>Note:</strong> Dashboard currently includes clearly labelled demonstration dataset records evaluated through the real security engine.</span>
+          <button className="btn btn-secondary btn-sm" onClick={() => navigate('/monitoring')}>Inspect Logs</button>
+        </div>
+      )}
+
+      {/* Header Action Row */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+            Real-time security posture backed by MongoDB interaction logs and policy alerts.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button className="btn btn-secondary btn-sm" onClick={loadAll}>
+            <RefreshCw size={14} /> Refresh
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={() => navigate('/simulator')}>
+            Launch Simulator <ArrowRight size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* 6 KPI Cards */}
+      <div className="kpi-grid">
+        {kpis.map(({ label, value, icon: Icon, accent, hint }) => (
+          <div className="kpi-card" key={label} style={{ '--kpi-accent': accent }}>
+            <div className="kpi-top">
+              <span className="kpi-label">{label}</span>
+              <div className="kpi-icon" style={{ color: accent, background: `${accent}18` }}>
+                <Icon size={16} />
+              </div>
+            </div>
+            <div className="kpi-value">{value}</div>
+            <div className="kpi-hint">{hint}</div>
+          </div>
+        ))}
+      </div>
+
+      {isEmpty ? (
+        <div className="panel">
+          <EmptyState
+            icon={Database}
+            title="No Security Interactions Recorded Yet"
+            description="Your MongoDB database is connected and ready with 3 default agents. Run prompts in the Agent Simulator, execute the 22-scenario Testing Lab, or load a clearly labelled demonstration dataset through the real security engine."
+            action={
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button className="btn btn-primary" onClick={handleLoadDemo} disabled={seeding}>
+                  <Database size={15} /> {seeding ? 'Evaluating Demo Scenarios...' : 'Load Labelled Demo Scenarios'}
+                </button>
+                <button className="btn btn-secondary" onClick={() => navigate('/simulator')}>
+                  Open Agent Simulator
+                </button>
+              </div>
+            }
+          />
+        </div>
+      ) : (
+        <>
+          {/* Charts Row 1 */}
+          <div className="grid-asymmetric">
+            <div className="panel">
+              <div className="panel-header">
+                <div>
+                  <div className="panel-title"><TrendingUp size={16} color="var(--accent-cyan)" /> Security Events Over Time</div>
+                  <div className="panel-subtitle">Daily safe, blocked, and pending-approval interactions</div>
+                </div>
+              </div>
+              <div style={{ height: 260 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={timeline}>
+                    <defs>
+                      <linearGradient id="gradSafe" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gradBlocked" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.45} />
+                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
+                    <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
+                    <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Area type="monotone" dataKey="safe" name="Safe" stroke="#10b981" fill="url(#gradSafe)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="blocked" name="Blocked" stroke="#ef4444" fill="url(#gradBlocked)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="pending" name="Pending" stroke="#f59e0b" fill="transparent" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="panel">
+              <div className="panel-header">
+                <div>
+                  <div className="panel-title">Risk Distribution</div>
+                  <div className="panel-subtitle">Breakdown by explainable risk level</div>
+                </div>
+              </div>
+              <div style={{ height: 260 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={riskDist.filter((d) => d.count > 0)}
+                      dataKey="count"
+                      nameKey="level"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={56}
+                      outerRadius={88}
+                      paddingAngle={4}
+                    >
+                      {riskDist.filter((d) => d.count > 0).map((entry) => (
+                        <Cell key={entry.level} fill={RISK_COLORS[entry.level] || '#3b82f6'} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          {/* Charts Row 2 */}
+          <div className="grid-3">
+            <div className="panel">
+              <div className="panel-header">
+                <div className="panel-title">Safe vs Blocked Interactions</div>
+              </div>
+              <div style={{ height: 230 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={safeVsBlockedData}>
+                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" stroke="#64748b" fontSize={10.5} />
+                    <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                      {safeVsBlockedData.map((entry) => (
+                        <Cell key={entry.name} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="panel">
+              <div className="panel-header">
+                <div className="panel-title">Threat Categories</div>
+              </div>
+              <div style={{ height: 230 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={threatDist.slice(0, 6)} layout="vertical" margin={{ left: 10, right: 16 }}>
+                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
+                    <XAxis type="number" stroke="#64748b" fontSize={11} allowDecimals={false} />
+                    <YAxis type="category" dataKey="label" stroke="#94a3b8" fontSize={10} width={115} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Bar dataKey="count" fill="#8b5cf6" radius={[0, 6, 6, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="panel">
+              <div className="panel-header">
+                <div className="panel-title">Agent Activity</div>
+              </div>
+              <div style={{ height: 230 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={agentActivity}>
+                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
+                    <XAxis dataKey="agentName" stroke="#64748b" fontSize={10} />
+                    <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="safe" name="Safe" stackId="a" fill="#10b981" />
+                    <Bar dataKey="blocked" name="Blocked" stackId="a" fill="#ef4444" />
+                    <Bar dataKey="pending" name="Pending" stackId="a" fill="#f59e0b" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          {/* Recent Activity & Recent Alerts */}
+          <div className="grid-asymmetric">
+            <div className="panel">
+              <div className="panel-header">
+                <div>
+                  <div className="panel-title"><Activity size={16} color="var(--accent-blue)" /> Recent Activity</div>
+                  <div className="panel-subtitle">Latest evaluated autonomous agent interactions</div>
+                </div>
+                <button className="btn btn-secondary btn-sm" onClick={() => navigate('/monitoring')}>
+                  View All
+                </button>
+              </div>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Agent</th>
+                      <th>Instruction</th>
+                      <th>Threat Category</th>
+                      <th>Risk</th>
+                      <th>Decision</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(recent.recentInteractions || []).map((item) => (
+                      <tr key={item.id}>
+                        <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--text-secondary)' }}>
+                          {formatDateTime(item.timestamp)}
+                        </td>
+                        <td style={{ fontWeight: 600 }}>{item.agentName}</td>
+                        <td style={{ maxWidth: 230, color: 'var(--text-secondary)' }}>{truncate(item.instruction, 48)}</td>
+                        <td>
+                          <span className={item.threatCategories?.[0] === 'LEGITIMATE_OPERATION' ? 'badge badge-allow' : 'badge badge-purple'}>
+                            {formatCategory(item.threatCategories?.[0])}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="mono" style={{ fontWeight: 700, color: riskColor(item.riskLevel) }}>
+                            {item.riskScore}
+                          </span>
+                        </td>
+                        <td><span className={badgeClass(item.decision)}>{item.decision?.replaceAll('_', ' ')}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="panel">
+              <div className="panel-header">
+                <div>
+                  <div className="panel-title"><Bell size={16} color="#ef4444" /> Recent Alerts</div>
+                  <div className="panel-subtitle">Security violations requiring attention</div>
+                </div>
+                <button className="btn btn-secondary btn-sm" onClick={() => navigate('/alerts')}>
+                  Manage
+                </button>
+              </div>
+              {(recent.recentAlerts || []).length === 0 ? (
+                <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
+                  No security alerts generated yet.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {recent.recentAlerts.map((alert) => (
+                    <div
+                      key={alert.id}
+                      onClick={() => navigate('/alerts')}
+                      style={{
+                        padding: 12, borderRadius: 10, cursor: 'pointer',
+                        background: 'rgba(15, 29, 58, 0.72)', border: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                        <strong style={{ fontSize: 12.5 }}>{truncate(alert.title, 34)}</strong>
+                        <span className={badgeClass(alert.severity)}>{alert.severity}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: 'var(--text-muted)' }}>
+                        <span>{alert.agentName} · {formatDateTime(alert.createdAt)}</span>
+                        <span className={badgeClass(alert.status)} style={{ fontSize: 9.5 }}>{alert.status}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default DashboardPage;
