@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Shield, LayoutDashboard, Bot, Terminal, SearchCheck, KeyRound,
+  LayoutDashboard, Bot, Terminal, SearchCheck, KeyRound,
   Activity, Bell, FileText, FlaskConical, Settings, LogIn,
   ShieldCheck, ShieldX, Clock, AlertOctagon, TrendingUp,
   Sparkles, ShieldHalf, ClipboardCheck, FileSearch, GitBranch, Radar,
@@ -12,34 +12,36 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   AreaChart, Area, Legend
 } from 'recharts';
+import AgentShieldLogo from '../components/AgentShieldLogo';
 import { badgeClass, riskColor } from '../utils/format';
 
 const PREVIEW_NAV = [
-  { label: 'Dashboard', icon: LayoutDashboard, active: true },
-  { label: 'AI Agent Workspace', icon: Sparkles },
-  { label: 'Gateway & Tool Monitor', icon: ShieldHalf },
-  { label: 'Approval Centre', icon: ClipboardCheck },
-  { label: 'Document Security', icon: FileSearch },
-  { label: 'Attack Investigation', icon: GitBranch },
-  { label: 'Behaviour Monitoring', icon: Radar },
-  { label: 'AI Agents', icon: Bot },
-  { label: 'Agent Simulator', icon: Terminal },
-  { label: 'Security Analysis', icon: SearchCheck },
-  { label: 'Permission Management', icon: KeyRound },
-  { label: 'Activity Monitoring', icon: Activity },
-  { label: 'Security Alerts', icon: Bell, badge: 3 },
-  { label: 'Assessment Reports', icon: FileText },
-  { label: 'Testing Lab', icon: FlaskConical },
-  { label: 'Settings', icon: Settings },
+  { label: 'Dashboard', icon: LayoutDashboard, active: true, color: '#4169E1', bg: '#EAF4FF' },
+  { label: 'AI Agent Workspace', icon: Sparkles, color: '#8B5CF6', bg: '#F3EEFF' },
+  { label: 'Gateway & Tool Monitor', icon: ShieldHalf, color: '#0D9488', bg: '#CCFBF1' },
+  { label: 'Approval Centre', icon: ClipboardCheck, color: '#F59E0B', bg: '#FEF3C7' },
+  { label: 'Document Security', icon: FileSearch, color: '#0284C7', bg: '#E0F2FE' },
+  { label: 'Attack Investigation', icon: GitBranch, color: '#EF476F', bg: '#FFE4E9' },
+  { label: 'Behaviour Monitoring', icon: Radar, color: '#7C3AED', bg: '#EDE9FE' },
+  { label: 'AI Agents', icon: Bot, color: '#4169E1', bg: '#DBEAFE' },
+  { label: 'Agent Simulator', icon: Terminal, color: '#0D9488', bg: '#CCFBF1' },
+  { label: 'Security Analysis', icon: SearchCheck, color: '#2563EB', bg: '#DBEAFE' },
+  { label: 'Permission Management', icon: KeyRound, color: '#D97706', bg: '#FEF3C7' },
+  { label: 'Activity Monitoring', icon: Activity, color: '#10B981', bg: '#D1FAE5' },
+  { label: 'Security Alerts', icon: Bell, badge: 3, color: '#EF476F', bg: '#FFE4E9' },
+  { label: 'Assessment Reports', icon: FileText, color: '#6366F1', bg: '#E0E7FF' },
+  { label: 'Testing Lab', icon: FlaskConical, color: '#8B5CF6', bg: '#F3EEFF' },
+  { label: 'Settings', icon: Settings, color: '#64748B', bg: '#F1F5F9' },
 ];
 
-const RISK_COLORS = { LOW: '#10b981', MEDIUM: '#f59e0b', HIGH: '#f97316', CRITICAL: '#ef4444' };
+const RISK_COLORS = { LOW: '#10B981', MEDIUM: '#F59E0B', HIGH: '#EF476F', CRITICAL: '#8B5CF6' };
 const tooltipStyle = {
-  backgroundColor: '#0c1730',
-  border: '1px solid rgba(56, 189, 248, 0.35)',
-  borderRadius: 8,
-  color: '#f1f5f9',
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E8F0',
+  borderRadius: 10,
+  color: '#172554',
   fontSize: 12,
+  boxShadow: '0 10px 26px rgba(23, 37, 84, 0.10)',
 };
 
 const SAMPLE_TIMELINE = [
@@ -99,33 +101,29 @@ const PreviewDashboardPage = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const kpis = [
-    { label: 'Active AI Agents', value: 3, icon: Bot, accent: '#06e6ff', hint: '3 total registered' },
-    { label: 'Total AI Interactions', value: 83, icon: Activity, accent: '#3b82f6', hint: '75 tool calls' },
-    { label: 'Allowed Tool Calls', value: 59, icon: ShieldCheck, accent: '#10b981', hint: '54 safe prompts' },
-    { label: 'Blocked Tool Calls', value: 16, icon: ShieldX, accent: '#ef4444', hint: '20 blocked prompts' },
-    { label: 'Pending Approvals', value: 5, icon: Clock, accent: '#f59e0b', hint: '2 anomalies' },
-    { label: 'Critical Threats', value: 9, icon: AlertOctagon, accent: '#f43f5e', hint: '12 injections' },
+    { label: 'Active AI Agents', value: 3, icon: Bot, accent: '#4169E1', bg: '#EAF4FF', border: '#DBEAFE', iconBg: '#DBEAFE', hint: '3 total registered' },
+    { label: 'Total Security Events', value: 83, icon: Activity, accent: '#0D9488', bg: '#F0FDFA', border: '#CCFBF1', iconBg: '#CCFBF1', hint: '75 tool calls' },
+    { label: 'Allowed Operations', value: 59, icon: ShieldCheck, accent: '#10B981', bg: '#ECFDF5', border: '#D1FAE5', iconBg: '#D1FAE5', hint: '54 safe prompts' },
+    { label: 'Blocked Operations', value: 16, icon: ShieldX, accent: '#EF476F', bg: '#FFF1F4', border: '#FFE4E9', iconBg: '#FFE4E9', hint: '20 blocked prompts' },
+    { label: 'Pending Approvals', value: 5, icon: Clock, accent: '#F59E0B', bg: '#FFFBEB', border: '#FEF3C7', iconBg: '#FEF3C7', hint: '2 anomalies' },
+    { label: 'High-Risk Incidents', value: 9, icon: AlertOctagon, accent: '#8B5CF6', bg: '#F3EEFF', border: '#EDE9FE', iconBg: '#EDE9FE', hint: '12 injections' },
   ];
 
   const safeVsBlocked = [
-    { name: 'Safe (ALLOW)', count: 54, fill: '#10b981' },
-    { name: 'Blocked (BLOCK)', count: 20, fill: '#ef4444' },
-    { name: 'Pending Approval', count: 5, fill: '#f59e0b' },
+    { name: 'Allowed', count: 54, fill: '#10B981' },
+    { name: 'Blocked', count: 20, fill: '#EF476F' },
+    { name: 'Pending', count: 5, fill: '#F59E0B' },
   ];
 
   return (
     <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="brand-icon"><Shield size={21} /></div>
-          <div>
-            <div className="brand-title">AgentShield AI</div>
-            <div className="brand-sub">UI Preview · SOC Console</div>
-          </div>
+          <AgentShieldLogo size={34} subtitle="Secure. Monitor. Protect." />
         </div>
         <nav className="sidebar-nav">
           <div className="nav-section-label">Security Console</div>
-          {PREVIEW_NAV.map(({ label, icon: Icon, active, badge }) => (
+          {PREVIEW_NAV.map(({ label, icon: Icon, active, badge, color, bg }) => (
             <button
               key={label}
               type="button"
@@ -133,15 +131,19 @@ const PreviewDashboardPage = () => {
               onClick={() => setSidebarOpen(false)}
               title="Connect MongoDB in backend/.env to enable full interactive pages"
             >
-              <Icon size={17} />
+              <span className="nav-icon-wrap" style={{ background: active ? undefined : bg, color: active ? undefined : color }}>
+                <Icon size={15} />
+              </span>
               <span>{label}</span>
               {badge && <span className="nav-badge">{badge}</span>}
             </button>
           ))}
         </nav>
         <div className="sidebar-footer">
-          <Link to="/login" className="nav-link" style={{ color: 'var(--accent-cyan)' }}>
-            <LogIn size={17} />
+          <Link to="/login" className="nav-link" style={{ color: 'var(--primary)' }}>
+            <span className="nav-icon-wrap" style={{ background: 'var(--primary-light)', color: 'var(--primary)' }}>
+              <LogIn size={15} />
+            </span>
             <span>Go to Sign In</span>
           </Link>
         </div>
@@ -169,14 +171,47 @@ const PreviewDashboardPage = () => {
             <Link to="/login" className="btn btn-secondary btn-sm">Sign In</Link>
           </div>
 
-          {/* 6 KPI Cards */}
+          {/* Welcome Hero Banner */}
+          <div className="welcome-banner">
+            <div>
+              <div style={{ marginBottom: 10 }}>
+                <AgentShieldLogo size={36} subtitle="Secure. Monitor. Protect." />
+              </div>
+              <h2>Welcome to AgentShield AI</h2>
+              <p>
+                Previewing the enterprise SOC console layout with sample telemetry. Sign in to connect directly to live MongoDB logs, the Zero-Trust Security Gateway, and real tool execution.
+              </p>
+            </div>
+            <div className="welcome-illustration" aria-hidden="true">
+              <div style={{
+                width: 92, height: 92, borderRadius: 22,
+                background: 'linear-gradient(135deg, rgba(65,105,225,0.12), rgba(139,92,246,0.16))',
+                border: '1px solid #DBEAFE',
+                display: 'grid', placeItems: 'center',
+                boxShadow: '0 10px 28px rgba(65,105,225,0.12)',
+              }}>
+                <AgentShieldLogo size={54} showText={false} />
+              </div>
+            </div>
+          </div>
+
+          {/* 6 Pastel KPI Cards */}
           <div className="kpi-grid">
-            {kpis.map(({ label, value, icon: Icon, accent, hint }) => (
-              <div className="kpi-card" key={label} style={{ '--kpi-accent': accent }}>
+            {kpis.map(({ label, value, icon: Icon, accent, bg, border, iconBg, hint }) => (
+              <div
+                className="kpi-card"
+                key={label}
+                style={{
+                  '--kpi-accent': accent,
+                  '--kpi-bg': bg,
+                  '--kpi-border': border,
+                  '--kpi-icon-bg': iconBg,
+                }}
+              >
                 <div className="kpi-top">
                   <span className="kpi-label">{label}</span>
-                  <div className="kpi-icon" style={{ color: accent, background: `${accent}18` }}>
-                    <Icon size={16} />
+                  <div className="kpi-icon">
+                    <Icon size={17} />
                   </div>
                 </div>
                 <div className="kpi-value">{value}</div>
@@ -199,22 +234,22 @@ const PreviewDashboardPage = () => {
                   <AreaChart data={SAMPLE_TIMELINE}>
                     <defs>
                       <linearGradient id="pSafe" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#10B981" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#10B981" stopOpacity={0.02} />
                       </linearGradient>
                       <linearGradient id="pBlocked" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.45} />
-                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#EF476F" stopOpacity={0.28} />
+                        <stop offset="95%" stopColor="#EF476F" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
-                    <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-                    <YAxis stroke="#64748b" fontSize={11} />
+                    <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
+                    <XAxis dataKey="date" stroke="#64748B" fontSize={11} />
+                    <YAxis stroke="#64748B" fontSize={11} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Area type="monotone" dataKey="safe" name="Safe" stroke="#10b981" fill="url(#pSafe)" strokeWidth={2} />
-                    <Area type="monotone" dataKey="blocked" name="Blocked" stroke="#ef4444" fill="url(#pBlocked)" strokeWidth={2} />
-                    <Area type="monotone" dataKey="pending" name="Pending" stroke="#f59e0b" fill="transparent" strokeWidth={2} />
+                    <Area type="monotone" dataKey="safe" name="Allowed" stroke="#10B981" fill="url(#pSafe)" strokeWidth={2.5} />
+                    <Area type="monotone" dataKey="blocked" name="Blocked" stroke="#EF476F" fill="url(#pBlocked)" strokeWidth={2.5} />
+                    <Area type="monotone" dataKey="pending" name="Pending" stroke="#F59E0B" fill="transparent" strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -248,11 +283,11 @@ const PreviewDashboardPage = () => {
               <div style={{ height: 220 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={safeVsBlocked}>
-                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
-                    <XAxis dataKey="name" stroke="#64748b" fontSize={10.5} />
-                    <YAxis stroke="#64748b" fontSize={11} />
+                    <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" stroke="#64748B" fontSize={11} />
+                    <YAxis stroke="#64748B" fontSize={11} />
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                    <Bar dataKey="count" radius={[8, 8, 0, 0]}>
                       {safeVsBlocked.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
                     </Bar>
                   </BarChart>
@@ -265,11 +300,11 @@ const PreviewDashboardPage = () => {
               <div style={{ height: 220 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={SAMPLE_THREATS} layout="vertical" margin={{ left: 10, right: 16 }}>
-                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
-                    <XAxis type="number" stroke="#64748b" fontSize={11} />
-                    <YAxis type="category" dataKey="label" stroke="#94a3b8" fontSize={10} width={115} />
+                    <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
+                    <XAxis type="number" stroke="#64748B" fontSize={11} />
+                    <YAxis type="category" dataKey="label" stroke="#64748B" fontSize={10.5} width={115} />
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Bar dataKey="count" fill="#8b5cf6" radius={[0, 6, 6, 0]} />
+                    <Bar dataKey="count" fill="#8B5CF6" radius={[0, 8, 8, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -280,14 +315,14 @@ const PreviewDashboardPage = () => {
               <div style={{ height: 220 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={SAMPLE_AGENT_ACTIVITY}>
-                    <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
-                    <XAxis dataKey="agentName" stroke="#64748b" fontSize={10} />
-                    <YAxis stroke="#64748b" fontSize={11} />
+                    <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
+                    <XAxis dataKey="agentName" stroke="#64748B" fontSize={10.5} />
+                    <YAxis stroke="#64748B" fontSize={11} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="safe" name="Safe" stackId="a" fill="#10b981" />
-                    <Bar dataKey="blocked" name="Blocked" stackId="a" fill="#ef4444" />
-                    <Bar dataKey="pending" name="Pending" stackId="a" fill="#f59e0b" />
+                    <Bar dataKey="safe" name="Allowed" stackId="a" fill="#10B981" />
+                    <Bar dataKey="blocked" name="Blocked" stackId="a" fill="#EF476F" />
+                    <Bar dataKey="pending" name="Pending" stackId="a" fill="#F59E0B" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -310,14 +345,14 @@ const PreviewDashboardPage = () => {
             <div style={{ height: 220 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={SAMPLE_TOOL_ACTIVITY}>
-                  <CartesianGrid stroke="rgba(148,163,184,0.1)" strokeDasharray="3 3" />
-                  <XAxis dataKey="toolId" stroke="#64748b" fontSize={10.5} />
-                  <YAxis stroke="#64748b" fontSize={11} />
+                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
+                  <XAxis dataKey="toolId" stroke="#64748B" fontSize={10.5} />
+                  <YAxis stroke="#64748B" fontSize={11} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="allowed" name="Allowed" stackId="t" fill="#10b981" />
-                  <Bar dataKey="blocked" name="Blocked" stackId="t" fill="#ef4444" />
-                  <Bar dataKey="pending" name="Pending Approval" stackId="t" fill="#f59e0b" />
+                  <Bar dataKey="allowed" name="Allowed" stackId="t" fill="#10B981" />
+                  <Bar dataKey="blocked" name="Blocked" stackId="t" fill="#EF476F" />
+                  <Bar dataKey="pending" name="Pending Approval" stackId="t" fill="#F59E0B" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -352,11 +387,11 @@ const PreviewDashboardPage = () => {
 
             <div className="panel">
               <div className="panel-header">
-                <div className="panel-title"><Bell size={16} color="#ef4444" /> Recent Alerts</div>
+                <div className="panel-title"><Bell size={16} color="#EF476F" /> Recent Alerts</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {SAMPLE_ALERTS.map((a, idx) => (
-                  <div key={idx} style={{ padding: 12, borderRadius: 10, background: 'rgba(15, 29, 58, 0.72)', border: '1px solid var(--border-subtle)' }}>
+                  <div key={idx} style={{ padding: 12, borderRadius: 10, background: 'var(--surface-secondary)', border: '1px solid var(--border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                       <strong style={{ fontSize: 12.5 }}>{a.title}</strong>
                       <span className={badgeClass(a.severity)}>{a.severity}</span>

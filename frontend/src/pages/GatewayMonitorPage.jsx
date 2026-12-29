@@ -208,7 +208,7 @@ const GatewayMonitorPage = () => {
               </div>
               <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{directOutput.toolCall?.explanation}</div>
               {directOutput.executionResult && (
-                <pre className="mono" style={{ marginTop: 8, padding: 10, background: '#050b18', borderRadius: 7, fontSize: 10.5, maxHeight: 160, overflow: 'auto' }}>
+                <pre className="mono" style={{ marginTop: 8, padding: 10, background: 'var(--surface-secondary)', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 8, fontSize: 10.5, maxHeight: 160, overflow: 'auto' }}>
                   {JSON.stringify(directOutput.executionResult.data, null, 2)}
                 </pre>
               )}
@@ -294,7 +294,7 @@ const GatewayMonitorPage = () => {
                   <td style={{ fontWeight: 600 }}>{tc.agentName}</td>
                   <td className="mono" style={{ fontSize: 11.5 }}>{tc.toolId}</td>
                   <td><span className="badge badge-info" style={{ fontSize: 9.5 }}>{tc.source}</span></td>
-                  <td className="mono" style={{ fontSize: 10.5, color: tc.permissionCheck?.authorized ? '#6ee7b7' : '#fca5a5' }}>
+                  <td className="mono" style={{ fontSize: 10.5, fontWeight: 600, color: tc.permissionCheck?.authorized ? 'var(--success-text)' : 'var(--danger-text)' }}>
                     {tc.requiredPermission || 'UNKNOWN'}
                   </td>
                   <td className="mono" style={{ fontWeight: 700, color: riskColor(tc.riskLevel) }}>{tc.riskScore}</td>

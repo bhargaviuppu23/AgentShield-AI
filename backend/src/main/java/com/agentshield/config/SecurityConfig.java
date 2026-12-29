@@ -94,8 +94,13 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         List<String> origins = Arrays.stream(allowedOriginsRaw.split(","))
                 .map(String::trim)
-                .filter(s -> !s.isEmpty())
+                .map(s -> s.replaceAll("/+$", ""))
+                .filter(s -> !s.isEmpty() && !"*".equals(s))
+                .distinct()
                 .toList();
+        if (origins.isEmpty()) {
+            origins = List.of("http://localhost:5173", "http://localhost:3000");
+        }
         configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Requested-With"));

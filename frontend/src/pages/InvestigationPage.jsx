@@ -118,11 +118,11 @@ const InvestigationPage = () => {
       {incidents.length > 0 && (
         <div className="panel" style={{ marginBottom: 18 }}>
           <div className="panel-header">
-            <div className="panel-title"><AlertOctagon size={16} color="#ef4444" /> Correlated Attack-Chain Incidents ({incidents.length})</div>
+            <div className="panel-title"><AlertOctagon size={16} color="#EF476F" /> Correlated Attack-Chain Incidents ({incidents.length})</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {incidents.map((inc) => (
-              <div key={inc.id} style={{ padding: 12, borderRadius: 10, background: 'var(--bg-input)', border: '1px solid rgba(239,68,68,0.35)' }}>
+              <div key={inc.id} style={{ padding: 12, borderRadius: 10, background: 'var(--danger-light)', border: '1px solid #FECDD3' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                   <div>
                     <strong>{inc.title}</strong>
@@ -140,7 +140,7 @@ const InvestigationPage = () => {
                   </div>
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 5 }}>{inc.description}</div>
-                <div className="mono" style={{ fontSize: 11, color: '#fde68a', marginTop: 4 }}>
+                <div className="mono" style={{ fontSize: 11, color: 'var(--warning-text)', marginTop: 4 }}>
                   Stages: {(inc.matchedStages || []).join(' → ')} · Session: {inc.sessionId}
                 </div>
               </div>
@@ -169,8 +169,8 @@ const InvestigationPage = () => {
                     onClick={() => setSelectedTrace(tr)}
                     style={{
                       padding: 12, borderRadius: 10, cursor: 'pointer',
-                      background: active ? 'rgba(6,230,255,0.1)' : 'var(--bg-input)',
-                      border: `1px solid ${active ? 'rgba(6,230,255,0.45)' : 'var(--border-muted)'}`,
+                      background: active ? 'var(--surface-blue)' : 'var(--bg-input)',
+                      border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -196,13 +196,13 @@ const InvestigationPage = () => {
               Timeline Replay — <span className="mono" style={{ color: 'var(--accent-cyan)', fontSize: 13 }}>{selectedTrace?.traceId}</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 0, position: 'relative', paddingLeft: 22 }}>
-              <div style={{ position: 'absolute', left: 7, top: 8, bottom: 8, width: 2, background: 'rgba(56,189,248,0.28)' }} />
+              <div style={{ position: 'absolute', left: 7, top: 8, bottom: 8, width: 2, background: 'var(--primary-light)' }} />
               {(selectedTrace?.events || []).map((ev, idx) => (
                 <div key={ev.id || idx} style={{ position: 'relative', paddingBottom: 14 }}>
                   <div style={{
                     position: 'absolute', left: -20, top: 5, width: 12, height: 12, borderRadius: '50%',
-                    background: ev.severity === 'CRITICAL' ? '#ef4444' : ev.severity === 'HIGH' ? '#f97316' : ev.severity === 'MEDIUM' ? '#f59e0b' : '#06e6ff',
-                    border: '2px solid var(--bg-panel)',
+                    background: ev.severity === 'CRITICAL' ? '#8B5CF6' : ev.severity === 'HIGH' ? '#EF476F' : ev.severity === 'MEDIUM' ? '#F59E0B' : '#4169E1',
+                    border: '2px solid var(--surface)',
                   }} />
                   <div style={{ padding: 11, borderRadius: 9, background: 'var(--bg-input)', border: '1px solid var(--border-muted)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>

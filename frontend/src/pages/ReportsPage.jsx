@@ -142,8 +142,8 @@ const ReportsPage = () => {
                     </td>
                     <td style={{ fontSize: 12.5 }}>{r.dateRange}</td>
                     <td className="mono">{r.statistics?.totalInteractions ?? 0}</td>
-                    <td className="mono" style={{ color: '#fca5a5' }}>{r.statistics?.blockedInteractions ?? 0}</td>
-                    <td className="mono" style={{ color: '#c4b5fd' }}>{r.statistics?.promptInjectionAttempts ?? 0}</td>
+                    <td className="mono" style={{ color: 'var(--danger-text)', fontWeight: 600 }}>{r.statistics?.blockedInteractions ?? 0}</td>
+                    <td className="mono" style={{ color: 'var(--secondary)', fontWeight: 600 }}>{r.statistics?.promptInjectionAttempts ?? 0}</td>
                     <td style={{ fontSize: 11.5, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{formatDateTime(r.generatedAt)}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>

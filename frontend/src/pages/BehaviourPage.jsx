@@ -44,15 +44,15 @@ const BehaviourPage = () => {
       </div>
 
       <div className="grid-3" style={{ marginBottom: 18 }}>
-        <div className="kpi-card" style={{ '--kpi-accent': '#06e6ff' }}>
+        <div className="kpi-card" style={{ '--kpi-accent': '#4169E1', '--kpi-bg': '#EAF4FF', '--kpi-border': '#DBEAFE' }}>
           <div className="kpi-label">Tool Calls Analyzed</div>
           <div className="kpi-value" style={{ marginTop: 6 }}>{baselines?.totalToolCallsAnalyzed ?? 0}</div>
         </div>
-        <div className="kpi-card" style={{ '--kpi-accent': '#f97316' }}>
+        <div className="kpi-card" style={{ '--kpi-accent': '#F59E0B', '--kpi-bg': '#FFFBEB', '--kpi-border': '#FEF3C7' }}>
           <div className="kpi-label">Detected Anomalies</div>
           <div className="kpi-value" style={{ marginTop: 6 }}>{baselines?.totalAnomalies ?? 0}</div>
         </div>
-        <div className="kpi-card" style={{ '--kpi-accent': '#ef4444' }}>
+        <div className="kpi-card" style={{ '--kpi-accent': '#EF476F', '--kpi-bg': '#FFF1F4', '--kpi-border': '#FFE4E9' }}>
           <div className="kpi-label">Unacknowledged</div>
           <div className="kpi-value" style={{ marginTop: 6 }}>{baselines?.unacknowledgedAnomalies ?? 0}</div>
         </div>
@@ -61,7 +61,7 @@ const BehaviourPage = () => {
       <div className="panel">
         <div className="panel-header">
           <div>
-            <div className="panel-title"><Radar size={17} color="#f97316" /> Detected Behaviour Anomalies ({events.length})</div>
+            <div className="panel-title"><Radar size={17} color="#8B5CF6" /> Detected Behaviour Anomalies ({events.length})</div>
             <div className="panel-subtitle">Methods: {(baselines?.methodsUsed || []).join(' · ')}</div>
           </div>
           <button className="btn btn-secondary btn-sm" onClick={load}><RefreshCw size={13} /> Refresh</button>
@@ -92,7 +92,7 @@ const BehaviourPage = () => {
                   </div>
                 </div>
                 <div style={{ fontSize: 13, marginTop: 7 }}>{ev.description}</div>
-                <div style={{ fontSize: 12, color: '#fde68a', marginTop: 5 }}>
+                <div style={{ fontSize: 12, color: 'var(--warning-text)', marginTop: 5 }}>
                   <strong>Evidence:</strong> {ev.evidence}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>

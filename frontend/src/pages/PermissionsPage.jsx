@@ -144,9 +144,9 @@ const PermissionsPage = () => {
                             display: 'inline-flex', alignItems: 'center', gap: 5,
                             padding: '6px 14px', borderRadius: 999,
                             cursor: isAdmin ? 'pointer' : 'default',
-                            border: `1px solid ${granted ? 'rgba(16,185,129,0.45)' : 'rgba(239,68,68,0.28)'}`,
-                            background: granted ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.08)',
-                            color: granted ? '#6ee7b7' : '#fca5a5',
+                            border: `1px solid ${granted ? '#A7F3D0' : '#FECDD3'}`,
+                            background: granted ? 'var(--success-light)' : 'var(--danger-light)',
+                            color: granted ? 'var(--success-text)' : 'var(--danger-text)',
                             fontSize: 11.5, fontWeight: 700,
                           }}
                         >

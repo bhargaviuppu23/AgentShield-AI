@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield, Lock, Activity, KeyRound, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Lock, Activity, KeyRound, AlertTriangle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { extractErrorMessage } from '../services/api';
+import AgentShieldLogo from '../components/AgentShieldLogo';
 
 const LoginPage = () => {
   const { login } = useAuth();
@@ -32,68 +33,74 @@ const LoginPage = () => {
     <div className="auth-page">
       <div className="auth-hero">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 42 }}>
-            <div className="brand-icon" style={{ width: 44, height: 44 }}>
-              <Shield size={24} />
-            </div>
-            <div>
-              <div className="brand-title" style={{ fontSize: 20 }}>AgentShield AI</div>
-              <div className="brand-sub">PS 06 · Autonomous Agent Security</div>
-            </div>
+          <div style={{ marginBottom: 42 }}>
+            <AgentShieldLogo size={48} subtitle="Secure. Monitor. Protect." />
           </div>
 
           <h1>
             Defend Autonomous AI Agents<br />
-            <span style={{ color: 'var(--accent-cyan)' }}>Before Every Action.</span>
+            <span style={{
+              background: 'linear-gradient(90deg, #4169E1, #8B5CF6)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}>Before Every Action.</span>
           </h1>
           <p>
-            An enterprise security assessment and monitoring framework that detects prompt injections,
+            An enterprise security assessment and monitoring platform that detects prompt injections,
             instruction conflicts, credential theft, and privilege violations with deterministic,
             explainable risk scoring and backend-enforced permissions.
           </p>
 
           <div className="auth-features">
             <div className="auth-feature-card">
-              <AlertTriangle size={18} color="#ef4444" />
-              <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 8 }}>Prompt Injection Engine</div>
+              <div className="kpi-icon" style={{ background: '#FFE4E9', color: '#EF476F', marginBottom: 10 }}>
+                <AlertTriangle size={18} />
+              </div>
+              <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)' }}>Prompt Injection Engine</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
                 Detects direct overrides, system prompt leaks, jailbreaks, and indirect document injections.
               </div>
             </div>
             <div className="auth-feature-card">
-              <KeyRound size={18} color="#06e6ff" />
-              <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 8 }}>Zero-Trust Permissions</div>
+              <div className="kpi-icon" style={{ background: '#DBEAFE', color: '#4169E1', marginBottom: 10 }}>
+                <KeyRound size={18} />
+              </div>
+              <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)' }}>Zero-Trust Permissions</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                Server-side RBAC matrix verified against MongoDB before any simulated action executes.
+                Server-side RBAC matrix verified against MongoDB before any tool executes.
               </div>
             </div>
             <div className="auth-feature-card">
-              <Lock size={18} color="#8b5cf6" />
-              <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 8 }}>Explainable Risk Scoring</div>
+              <div className="kpi-icon" style={{ background: '#EDE9FE', color: '#8B5CF6', marginBottom: 10 }}>
+                <Lock size={18} />
+              </div>
+              <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)' }}>Explainable Risk Scoring</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                Weighted 0–100 score across 7 threat factors with clear Allow, Block, or Approval decisions.
+                Weighted 0–100 score with clear Allow, Block, or Approval decisions.
               </div>
             </div>
             <div className="auth-feature-card">
-              <Activity size={18} color="#10b981" />
-              <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 8 }}>SOC Monitoring & Reports</div>
+              <div className="kpi-icon" style={{ background: '#CCFBF1', color: '#0D9488', marginBottom: 10 }}>
+                <Activity size={18} />
+              </div>
+              <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)' }}>SOC Monitoring & Reports</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                Real-time alert triage, audit logs, 22-scenario Testing Lab, and PDF/CSV reporting.
+                Real-time alerts, SHA-256 audit chain, red-team lab, and PDF/CSV reports.
               </div>
             </div>
           </div>
         </div>
 
-        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-          AgentShield AI · Controlled Simulation Sandbox · No Real External Actions Executed
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>
+          AgentShield AI · Secure. Monitor. Protect. · Zero-Trust AI Agent Security Platform
         </div>
       </div>
 
       <div className="auth-form-side">
         <div className="auth-card">
           <div style={{ marginBottom: 24 }}>
-            <div className="badge badge-cyan" style={{ marginBottom: 12 }}>SOC Console Access</div>
-            <h2 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>Sign in to AgentShield</h2>
+            <div className="badge badge-info" style={{ marginBottom: 12 }}>SOC Console Access</div>
+            <h2 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>Sign in to AgentShield</h2>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>
               Authenticate with your analyst or administrator credentials.
             </p>
@@ -139,12 +146,12 @@ const LoginPage = () => {
 
           <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-secondary)', marginTop: 22 }}>
             Need an account?{' '}
-            <Link to="/register" style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>
+            <Link to="/register" style={{ color: 'var(--primary)', fontWeight: 600 }}>
               Create Account
             </Link>
           </p>
 
-          <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-subtle)', textAlign: 'center' }}>
+          <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)', textAlign: 'center' }}>
             <Link to="/preview" className="btn btn-secondary btn-sm" style={{ width: '100%' }}>
               Preview Dashboard UI (No Database Required)
             </Link>

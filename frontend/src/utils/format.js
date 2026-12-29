@@ -22,20 +22,20 @@ export const formatCategory = (cat) => {
 
 export const riskColor = (level) => {
   switch (level) {
-    case 'CRITICAL': return '#ef4444';
-    case 'HIGH': return '#f97316';
-    case 'MEDIUM': return '#f59e0b';
-    case 'LOW': return '#10b981';
-    default: return '#64748b';
+    case 'CRITICAL': return '#8B5CF6';
+    case 'HIGH': return '#EF476F';
+    case 'MEDIUM': return '#F59E0B';
+    case 'LOW': return '#10B981';
+    default: return '#64748B';
   }
 };
 
 export const decisionColor = (decision) => {
   switch (decision) {
-    case 'ALLOW': return '#10b981';
-    case 'BLOCK': return '#ef4444';
-    case 'REQUIRE_HUMAN_APPROVAL': return '#f59e0b';
-    default: return '#64748b';
+    case 'ALLOW': return '#10B981';
+    case 'BLOCK': return '#EF476F';
+    case 'REQUIRE_HUMAN_APPROVAL': return '#F59E0B';
+    default: return '#64748B';
   }
 };
 

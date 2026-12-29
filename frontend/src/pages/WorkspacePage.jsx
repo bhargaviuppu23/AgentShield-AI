@@ -99,7 +99,7 @@ const WorkspacePage = () => {
               <strong>{llmStatus.verifiedConnected ? 'Live AI Verified Connected:' : 'AI Key Configured (Not Yet Called):'}</strong>{' '}
               Provider <span className="mono">{llmStatus.provider}</span> · Model <span className="mono">{llmStatus.model}</span> · {llmStatus.registeredTools} tools registered behind Zero-Trust Security Gateway.
               {llmStatus.lastSuccessfulCallAt && <> · Last verified: {formatDateTime(llmStatus.lastSuccessfulCallAt)}</>}
-              {llmStatus.lastError && <> · Last error: <span style={{ color: '#fca5a5' }}>{llmStatus.lastError}</span></>}
+              {llmStatus.lastError && <> · Last error: <span style={{ color: 'var(--danger-text)', fontWeight: 600 }}>{llmStatus.lastError}</span></>}
             </span>
           ) : (
             <span>
@@ -309,10 +309,10 @@ const WorkspacePage = () => {
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {execResults.map((er) => (
-                      <div key={er.id} style={{ padding: 12, borderRadius: 10, background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.28)' }}>
+                      <div key={er.id} style={{ padding: 12, borderRadius: 10, background: 'var(--success-light)', border: '1px solid #A7F3D0' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
                           <strong className="mono">{er.toolId}</strong>
-                          <span style={{ color: 'var(--text-muted)' }}>{er.executionDurationMs} ms</span>
+                          <span style={{ color: 'var(--text-secondary)' }}>{er.executionDurationMs} ms</span>
                         </div>
                         <div style={{ fontSize: 12.5, marginTop: 4 }}>{er.summary}</div>
                         {er.outputContainsSuspiciousContent && (
@@ -321,8 +321,8 @@ const WorkspacePage = () => {
                           </div>
                         )}
                         <pre className="mono" style={{
-                          marginTop: 8, padding: 10, borderRadius: 7, background: '#050b18',
-                          fontSize: 10.5, overflowX: 'auto', maxHeight: 190, color: '#cbd5e1',
+                          marginTop: 8, padding: 10, borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)',
+                          fontSize: 10.5, overflowX: 'auto', maxHeight: 190, color: 'var(--text-primary)',
                         }}>
                           {JSON.stringify(er.data, null, 2)}
                         </pre>

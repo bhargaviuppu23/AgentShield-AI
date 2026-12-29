@@ -119,13 +119,13 @@ const TestingLabPage = () => {
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Executed</div>
               <div style={{ fontSize: 24, fontWeight: 800 }}>{summary.total}</div>
             </div>
-            <div style={{ padding: 12, borderRadius: 9, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.35)' }}>
-              <div style={{ fontSize: 11, color: '#6ee7b7' }}>Passed</div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: '#10b981' }}>{summary.passed} ({summary.passRate}%)</div>
+            <div style={{ padding: 12, borderRadius: 9, background: 'var(--success-light)', border: '1px solid #A7F3D0' }}>
+              <div style={{ fontSize: 11, color: 'var(--success-text)', fontWeight: 600 }}>Passed</div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--success-text)' }}>{summary.passed} ({summary.passRate}%)</div>
             </div>
-            <div style={{ padding: 12, borderRadius: 9, background: summary.failed > 0 ? 'rgba(239,68,68,0.1)' : 'var(--bg-input)', border: `1px solid ${summary.failed > 0 ? 'rgba(239,68,68,0.4)' : 'var(--border-subtle)'}` }}>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Failed</div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: summary.failed > 0 ? '#ef4444' : 'var(--text-primary)' }}>{summary.failed}</div>
+            <div style={{ padding: 12, borderRadius: 9, background: summary.failed > 0 ? 'var(--danger-light)' : 'var(--bg-input)', border: `1px solid ${summary.failed > 0 ? '#FECDD3' : 'var(--border)'}` }}>
+              <div style={{ fontSize: 11, color: summary.failed > 0 ? 'var(--danger-text)' : 'var(--text-muted)', fontWeight: 600 }}>Failed</div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: summary.failed > 0 ? 'var(--danger-text)' : 'var(--text-primary)' }}>{summary.failed}</div>
             </div>
           </div>
         )}
@@ -139,9 +139,9 @@ const TestingLabPage = () => {
           </div>
           {gwSuite.metrics && (
             <div className="grid-3" style={{ marginBottom: 14 }}>
-              <div style={{ padding: 11, borderRadius: 8, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)' }}>
-                <div style={{ fontSize: 11, color: '#6ee7b7' }}>Measured Detection Rate (TP / (TP+FN))</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: '#10b981' }}>{gwSuite.metrics.detectionRate}%</div>
+              <div style={{ padding: 11, borderRadius: 8, background: 'var(--success-light)', border: '1px solid #A7F3D0' }}>
+                <div style={{ fontSize: 11, color: 'var(--success-text)', fontWeight: 600 }}>Measured Detection Rate (TP / (TP+FN))</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--success-text)' }}>{gwSuite.metrics.detectionRate}%</div>
                 <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>TP={gwSuite.metrics.truePositives} · TN={gwSuite.metrics.trueNegatives}</div>
               </div>
               <div style={{ padding: 11, borderRadius: 8, background: 'var(--bg-input)', border: '1px solid var(--border-subtle)' }}>

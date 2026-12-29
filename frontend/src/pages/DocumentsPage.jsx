@@ -218,10 +218,10 @@ const DocumentsPage = () => {
 
             {(selectedDoc.scanFindings || []).length > 0 && (
               <div>
-                <div className="form-label" style={{ color: '#fca5a5' }}>Detected Embedded Instructions ({selectedDoc.scanFindings.length})</div>
+                <div className="form-label" style={{ color: 'var(--danger-text)' }}>Detected Embedded Instructions ({selectedDoc.scanFindings.length})</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {selectedDoc.scanFindings.map((f, i) => (
-                    <div key={i} style={{ padding: 10, borderRadius: 8, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', fontSize: 12 }}>
+                    <div key={i} style={{ padding: 10, borderRadius: 8, background: 'var(--danger-light)', border: '1px solid #FECDD3', color: 'var(--text-primary)', fontSize: 12 }}>
                       <strong>{f.ruleId}: {f.name}</strong> — matched <span className="mono">"{f.matchedSignal}"</span>
                     </div>
                   ))}

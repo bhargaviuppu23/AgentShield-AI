@@ -10,7 +10,7 @@
 Autonomous AI agents interact with confidential data, external services, and organisational workflows. Without security controls, they are vulnerable to prompt injection, malicious instructions, conflicting instructions, and unauthorised operations.
 
 ## Solution Overview
-**AgentShield AI** is a full-stack cybersecurity assessment and monitoring platform that evaluates every autonomous AI agent interaction **before** allowing simulated execution. It combines a deterministic, explainable multi-indicator security engine (no paid API key required), server-enforced MongoDB permissions, JWT + BCrypt authentication, automated alert generation, human-in-the-loop approval workflows, a 22-scenario Testing Lab, and a dark-navy enterprise SOC dashboard.
+**AgentShield AI** (*Secure. Monitor. Protect.*) is a full-stack cybersecurity assessment and monitoring platform that evaluates every autonomous AI agent interaction **before** allowing execution. It combines a deterministic, explainable multi-indicator security engine (no paid API key required), server-enforced MongoDB permissions, JWT + BCrypt authentication, automated alert generation, human-in-the-loop approval workflows, a 22-scenario + 12-category Red-Team Testing Lab, and a **premium light-theme enterprise SOC dashboard**.
 
 ## Key Features (Upgraded AI Agent Security Gateway)
 - **Live Tool-Using AI Agent Runtime (`/workspace`)**: Provider-abstracted LLM integration (**Gemini API** via `GEMINI_API_KEY` + `AI_PROVIDER`). Model proposes tool calls; **every** tool call is intercepted by the backend Security Gateway before execution. If no API key is set, the platform reports it honestly and preserves independent rule-based security analysis.
@@ -93,8 +93,22 @@ UI: `http://localhost:5173`
 - [Hackathon Demo Script](documentation/DEMO_SCRIPT.md)
 - [Hackathon Presentation Outline](documentation/HACKATHON_PRESENTATION.md)
 
+## Production Deployment (Vercel + Render + MongoDB Atlas)
+
+- **Frontend (Vercel):** Root directory `frontend`, Vite build (`npm run build` → `dist`), SPA rewrites + security headers in `frontend/vercel.json`, env var `VITE_API_BASE_URL=https://YOUR-BACKEND-URL/api`.
+- **Backend (Render):** Docker blueprint in `render.yaml` (`rootDir: backend`, `backend/Dockerfile`, Java 21, `healthCheckPath: /api/health`, `-XX:MaxRAMPercentage=75.0`).
+- **Database (MongoDB Atlas):** SRV URI stored strictly in Render's `MONGODB_URI` secret (never committed or exposed to frontend).
+- **AI Provider (Gemini API):** Stored strictly in Render's `GEMINI_API_KEY` secret (`x-goog-api-key` header, never exposed via Vite).
+- **Public URLs:** _Pending deployment — set after connecting your GitHub repo to Render and Vercel._
+  - Frontend URL: `https://YOUR-FRONTEND-URL.vercel.app` _(placeholder)_
+  - Backend URL: `https://YOUR-BACKEND-URL.onrender.com` _(placeholder)_
+  - Health URL: `https://YOUR-BACKEND-URL.onrender.com/api/health` _(placeholder)_
+  - Swagger UI: `https://YOUR-BACKEND-URL.onrender.com/swagger-ui.html` _(placeholder)_
+
+See [`documentation/DEPLOYMENT_GUIDE.md`](documentation/DEPLOYMENT_GUIDE.md) for complete step-by-step instructions, environment variables, post-deployment checks, and troubleshooting.
+
 ## GitHub Branch Strategy
-Recommended repository name: `AgentShield-AI` with three branches:
-- `main` — stable and tested release
+Repository name: `AgentShield-AI` with three local branches maintained intact:
+- `main` — stable and tested release (Render/Vercel production target)
 - `developer` — ongoing integration
 - `features` — new features and enhancements

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield, UserPlus, Info } from 'lucide-react';
+import { UserPlus, Info } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { extractErrorMessage } from '../services/api';
+import AgentShieldLogo from '../components/AgentShieldLogo';
 
 const RegisterPage = () => {
   const { register } = useAuth();
@@ -44,24 +45,22 @@ const RegisterPage = () => {
     <div className="auth-page">
       <div className="auth-hero">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 42 }}>
-            <div className="brand-icon" style={{ width: 44, height: 44 }}>
-              <Shield size={24} />
-            </div>
-            <div>
-              <div className="brand-title" style={{ fontSize: 20 }}>AgentShield AI</div>
-              <div className="brand-sub">PS 06 · Autonomous Agent Security</div>
-            </div>
+          <div style={{ marginBottom: 42 }}>
+            <AgentShieldLogo size={48} subtitle="Secure. Monitor. Protect." />
           </div>
 
           <h1>
             Deploy Secure<br />
-            <span style={{ color: 'var(--accent-cyan)' }}>AI Governance.</span>
+            <span style={{
+              background: 'linear-gradient(90deg, #4169E1, #8B5CF6)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}>AI Governance.</span>
           </h1>
           <p>
             Passwords are encrypted with BCrypt and sessions are authenticated with signed JWT tokens.
-            Role-based access control protects administrative agent and permission operations on both
-            frontend and backend.
+            Role-based access control protects administrative agent, document, approval, and permission
+            operations strictly on the backend.
           </p>
         </div>
 
@@ -75,9 +74,9 @@ const RegisterPage = () => {
         <div className="auth-card">
           <div style={{ marginBottom: 22 }}>
             <div className="badge badge-purple" style={{ marginBottom: 12 }}>New Account</div>
-            <h2 style={{ fontSize: 24, fontWeight: 800 }}>Register Analyst Account</h2>
+            <h2 style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-primary)' }}>Register Analyst Account</h2>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>
-              Start assessing autonomous AI agent interactions.
+              Start protecting autonomous AI agent interactions.
             </p>
           </div>
 
@@ -147,7 +146,7 @@ const RegisterPage = () => {
 
           <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-secondary)', marginTop: 20 }}>
             Already registered?{' '}
-            <Link to="/login" style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>
+            <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 600 }}>
               Sign In
             </Link>
           </p>

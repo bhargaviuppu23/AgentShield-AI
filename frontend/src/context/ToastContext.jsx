@@ -16,9 +16,9 @@ export const ToastProvider = ({ children }) => {
 
   const iconFor = (type) => {
     if (type === 'success') return <CheckCircle2 size={17} color="#10b981" />;
-    if (type === 'error') return <XCircle size={17} color="#ef4444" />;
-    if (type === 'warning') return <AlertTriangle size={17} color="#f59e0b" />;
-    return <Info size={17} color="#06e6ff" />;
+    if (type === 'error') return <XCircle size={17} color="#EF476F" />;
+    if (type === 'warning') return <AlertTriangle size={17} color="#F59E0B" />;
+    return <Info size={17} color="#4169E1" />;
   };
 
   return (

@@ -1,32 +1,33 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Shield, LayoutDashboard, Bot, Terminal, SearchCheck, KeyRound,
+  LayoutDashboard, Bot, Terminal, SearchCheck, KeyRound,
   Activity, Bell, FileText, FlaskConical, Settings, LogOut,
   Search, Menu, X, ChevronDown, UserCheck, Sparkles, ShieldHalf,
-  ClipboardCheck, FileSearch, GitBranch, Radar
+  ClipboardCheck, FileSearch, GitBranch, Radar, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { alertsApi } from '../services/api';
 import { badgeClass, formatDateTime, truncate } from '../utils/format';
+import AgentShieldLogo from '../components/AgentShieldLogo';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/workspace', label: 'AI Agent Workspace', icon: Sparkles },
-  { to: '/gateway', label: 'Gateway & Tool Monitor', icon: ShieldHalf },
-  { to: '/approvals', label: 'Approval Centre', icon: ClipboardCheck },
-  { to: '/documents', label: 'Document Security', icon: FileSearch },
-  { to: '/investigation', label: 'Attack Investigation', icon: GitBranch },
-  { to: '/behaviour', label: 'Behaviour Monitoring', icon: Radar },
-  { to: '/agents', label: 'AI Agents', icon: Bot },
-  { to: '/simulator', label: 'Agent Simulator', icon: Terminal },
-  { to: '/analysis', label: 'Security Analysis', icon: SearchCheck },
-  { to: '/permissions', label: 'Permission Management', icon: KeyRound },
-  { to: '/monitoring', label: 'Activity Monitoring', icon: Activity },
-  { to: '/alerts', label: 'Security Alerts', icon: Bell, showBadge: true },
-  { to: '/reports', label: 'Assessment Reports', icon: FileText },
-  { to: '/testing-lab', label: 'Testing Lab', icon: FlaskConical },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, color: '#4169E1', bg: '#DBEAFE' },
+  { to: '/workspace', label: 'AI Agent Workspace', icon: Sparkles, color: '#8B5CF6', bg: '#EDE9FE' },
+  { to: '/gateway', label: 'Gateway & Tool Monitor', icon: ShieldHalf, color: '#0D9488', bg: '#CCFBF1' },
+  { to: '/approvals', label: 'Approval Centre', icon: ClipboardCheck, color: '#D97706', bg: '#FEF3C7' },
+  { to: '/documents', label: 'Document Security', icon: FileSearch, color: '#0284C7', bg: '#E0F2FE' },
+  { to: '/investigation', label: 'Attack Investigation', icon: GitBranch, color: '#7C3AED', bg: '#F3EEFF' },
+  { to: '/behaviour', label: 'Behaviour Monitoring', icon: Radar, color: '#E11D48', bg: '#FFE4E9' },
+  { to: '/agents', label: 'AI Agents', icon: Bot, color: '#2563EB', bg: '#EAF4FF' },
+  { to: '/simulator', label: 'Agent Simulator', icon: Terminal, color: '#0D9488', bg: '#CCFBF1' },
+  { to: '/analysis', label: 'Security Analysis', icon: SearchCheck, color: '#4169E1', bg: '#DBEAFE' },
+  { to: '/permissions', label: 'Permission Management', icon: KeyRound, color: '#8B5CF6', bg: '#EDE9FE' },
+  { to: '/monitoring', label: 'Activity Monitoring', icon: Activity, color: '#0284C7', bg: '#E0F2FE' },
+  { to: '/alerts', label: 'Security Alerts', icon: Bell, color: '#EF476F', bg: '#FFE4E9', showBadge: true },
+  { to: '/reports', label: 'Assessment Reports', icon: FileText, color: '#059669', bg: '#D1FAE5' },
+  { to: '/testing-lab', label: 'Testing Lab', icon: FlaskConical, color: '#7C3AED', bg: '#EDE9FE' },
+  { to: '/settings', label: 'Settings', icon: Settings, color: '#475569', bg: '#F1F5F9' },
 ];
 
 const PAGE_TITLES = {
@@ -53,6 +54,7 @@ const AppLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [newAlerts, setNewAlerts] = useState([]);
@@ -100,27 +102,28 @@ const AppLayout = () => {
 
   return (
     <div className="app-shell">
-      {/* Sidebar Overlay for Mobile */}
       {sidebarOpen && (
         <div
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 35 }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(23,37,84,0.28)', zIndex: 35 }}
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Persistent Sidebar */}
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+      {/* Light Enterprise Sidebar */}
+      <aside className={`sidebar ${sidebarOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-brand">
-          <div className="brand-icon">
-            <Shield size={21} />
-          </div>
-          <div>
-            <div className="brand-title">AgentShield AI</div>
-            <div className="brand-sub">PS 06 · SOC Console</div>
-          </div>
+          <AgentShieldLogo size={36} compact={collapsed} />
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={() => setCollapsed((v) => !v)}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          </button>
           <button
             className="mobile-menu-btn"
-            style={{ marginLeft: 'auto' }}
             onClick={() => setSidebarOpen(false)}
             aria-label="Close sidebar"
           >
@@ -129,16 +132,19 @@ const AppLayout = () => {
         </div>
 
         <nav className="sidebar-nav">
-          <div className="nav-section-label">Security Console</div>
-          {NAV_ITEMS.map(({ to, label, icon: Icon, showBadge }) => (
+          {!collapsed && <div className="nav-section-label">Security Console</div>}
+          {NAV_ITEMS.map(({ to, label, icon: Icon, color, bg, showBadge }) => (
             <NavLink
               key={to}
               to={to}
+              title={collapsed ? label : undefined}
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
-              <Icon size={17} />
-              <span>{label}</span>
-              {showBadge && newAlerts.length > 0 && (
+              <span className="nav-icon-wrap" style={{ background: bg, color }}>
+                <Icon size={15} />
+              </span>
+              {!collapsed && <span>{label}</span>}
+              {!collapsed && showBadge && newAlerts.length > 0 && (
                 <span className="nav-badge">{newAlerts.length}</span>
               )}
             </NavLink>
@@ -146,15 +152,22 @@ const AppLayout = () => {
         </nav>
 
         <div className="sidebar-footer">
-          <button className="nav-link" onClick={handleLogout} style={{ color: '#fca5a5' }}>
-            <LogOut size={17} />
-            <span>Logout</span>
+          <button
+            className="nav-link"
+            onClick={handleLogout}
+            title={collapsed ? 'Logout' : undefined}
+            style={{ color: 'var(--danger-text)' }}
+          >
+            <span className="nav-icon-wrap" style={{ background: 'var(--danger-light)', color: 'var(--danger)' }}>
+              <LogOut size={15} />
+            </span>
+            {!collapsed && <span>Logout</span>}
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <div className="main-area">
+      <div className={`main-area ${collapsed ? 'collapsed' : ''}`}>
         <header className="topbar">
           <div className="topbar-left">
             <button
@@ -178,6 +191,10 @@ const AppLayout = () => {
               />
             </form>
 
+            <span className="live-pill" title="Connected to AgentShield Security Backend">
+              <span className="live-dot" /> Live
+            </span>
+
             {/* Notifications */}
             <div style={{ position: 'relative' }}>
               <button
@@ -190,11 +207,11 @@ const AppLayout = () => {
               </button>
               {notifOpen && (
                 <div className="dropdown-menu" style={{ width: 320 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px 8px', borderBottom: '1px solid var(--border-subtle)' }}>
-                    <strong style={{ fontSize: 12.5 }}>Open Alerts ({newAlerts.length})</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px 8px', borderBottom: '1px solid var(--border)' }}>
+                    <strong style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>Open Alerts ({newAlerts.length})</strong>
                     <button
                       onClick={() => navigate('/alerts')}
-                      style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: 11.5, cursor: 'pointer' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}
                     >
                       View all
                     </button>
@@ -208,10 +225,10 @@ const AppLayout = () => {
                       <div
                         key={a.id}
                         onClick={() => navigate('/alerts')}
-                        style={{ padding: '10px', borderRadius: 8, cursor: 'pointer', borderBottom: '1px solid rgba(148,163,184,0.08)' }}
+                        style={{ padding: '10px', borderRadius: 8, cursor: 'pointer', borderBottom: '1px solid #F1F5F9' }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, marginBottom: 3 }}>
-                          <span style={{ fontSize: 12, fontWeight: 600 }}>{truncate(a.alertType, 28)}</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>{truncate(a.alertType, 28)}</span>
                           <span className={badgeClass(a.severity)} style={{ fontSize: 9.5 }}>{a.severity}</span>
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -238,16 +255,22 @@ const AppLayout = () => {
                 <ChevronDown size={14} color="var(--text-muted)" />
               </button>
               {profileOpen && (
-                <div className="dropdown-menu" style={{ minWidth: 220 }}>
-                  <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--border-subtle)', marginBottom: 6 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 600 }}>{user?.name}</div>
+                <div className="dropdown-menu" style={{ minWidth: 225 }}>
+                  <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--border)', marginBottom: 6 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>{user?.name}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{user?.email}</div>
                   </div>
                   <button className="nav-link" onClick={() => navigate('/settings')}>
-                    <UserCheck size={15} /> Profile & Settings
+                    <span className="nav-icon-wrap" style={{ background: 'var(--primary-light)', color: 'var(--primary)' }}>
+                      <UserCheck size={14} />
+                    </span>
+                    Profile & Settings
                   </button>
-                  <button className="nav-link" style={{ color: '#fca5a5' }} onClick={handleLogout}>
-                    <LogOut size={15} /> Logout
+                  <button className="nav-link" style={{ color: 'var(--danger-text)' }} onClick={handleLogout}>
+                    <span className="nav-icon-wrap" style={{ background: 'var(--danger-light)', color: 'var(--danger)' }}>
+                      <LogOut size={14} />
+                    </span>
+                    Logout
                   </button>
                 </div>
               )}

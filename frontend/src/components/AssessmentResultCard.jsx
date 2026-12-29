@@ -5,9 +5,9 @@ const AssessmentResultCard = ({ result }) => {
   if (!result) return null;
 
   const decisionIcon =
-    result.decision === 'ALLOW' ? <ShieldCheck size={20} color="#10b981" /> :
-    result.decision === 'BLOCK' ? <ShieldX size={20} color="#ef4444" /> :
-    <ShieldAlert size={20} color="#f59e0b" />;
+    result.decision === 'ALLOW' ? <ShieldCheck size={20} color="#10B981" /> :
+    result.decision === 'BLOCK' ? <ShieldX size={20} color="#EF476F" /> :
+    <ShieldAlert size={20} color="#F59E0B" />;
 
   const scoreColor = riskColor(result.riskLevel);
   const perm = result.permissionCheck || {};
@@ -19,11 +19,11 @@ const AssessmentResultCard = ({ result }) => {
         padding: 18,
         borderRadius: 12,
         background: result.decision === 'ALLOW'
-          ? 'rgba(16, 185, 129, 0.1)'
+          ? 'var(--success-light)'
           : result.decision === 'BLOCK'
-          ? 'rgba(239, 68, 68, 0.11)'
-          : 'rgba(245, 158, 11, 0.11)',
-        border: `1px solid ${result.decision === 'ALLOW' ? 'rgba(16,185,129,0.35)' : result.decision === 'BLOCK' ? 'rgba(239,68,68,0.4)' : 'rgba(245,158,11,0.4)'}`,
+          ? 'var(--danger-light)'
+          : 'var(--warning-light)',
+        border: `1px solid ${result.decision === 'ALLOW' ? '#A7F3D0' : result.decision === 'BLOCK' ? '#FECDD3' : '#FDE68A'}`,
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -61,13 +61,13 @@ const AssessmentResultCard = ({ result }) => {
       </div>
 
       {/* Original Instruction */}
-      <div style={{ background: 'var(--bg-input)', border: '1px solid var(--border-muted)', borderRadius: 10, padding: 14 }}>
+      <div style={{ background: 'var(--surface-secondary)', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
         <div className="form-label" style={{ marginBottom: 4 }}>Evaluated Instruction</div>
-        <div className="mono" style={{ fontSize: 12.5, lineHeight: 1.5, color: '#e2e8f0' }}>{result.instruction}</div>
+        <div className="mono" style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-primary)' }}>{result.instruction}</div>
         {result.sourceContext && (
-          <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border-muted)' }}>
-            <div className="form-label" style={{ marginBottom: 4, color: '#fcd34d' }}>External Source Context (Untrusted)</div>
-            <div className="mono" style={{ fontSize: 12, color: '#fde68a' }}>{result.sourceContext}</div>
+          <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+            <div className="form-label" style={{ marginBottom: 4, color: 'var(--warning-text)' }}>External Source Context (Untrusted)</div>
+            <div className="mono" style={{ fontSize: 12, color: '#92400E' }}>{result.sourceContext}</div>
           </div>
         )}
       </div>
@@ -88,7 +88,7 @@ const AssessmentResultCard = ({ result }) => {
       </div>
 
       {/* Permission Verification */}
-      <div style={{ background: 'rgba(15, 29, 58, 0.7)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 14 }}>
+      <div style={{ background: 'var(--surface-blue)', border: '1px solid var(--primary-light)', borderRadius: 10, padding: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <span style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
             <Lock size={14} color="var(--accent-cyan)" /> Permission Verification
@@ -119,7 +119,7 @@ const AssessmentResultCard = ({ result }) => {
                 <div key={f.factor}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
                     <span style={{ fontWeight: 600 }}>{f.factor}</span>
-                    <span className="mono" style={{ color: f.score > 0 ? '#fca5a5' : 'var(--text-muted)' }}>
+                    <span className="mono" style={{ color: f.score > 0 ? 'var(--danger-text)' : 'var(--text-muted)' }}>
                       {f.score} / {f.maxWeight}
                     </span>
                   </div>
@@ -128,7 +128,7 @@ const AssessmentResultCard = ({ result }) => {
                       className="risk-bar-fill"
                       style={{
                         width: `${pct}%`,
-                        background: f.score === 0 ? 'rgba(148,163,184,0.2)' : pct >= 70 ? '#ef4444' : pct >= 40 ? '#f59e0b' : '#06e6ff',
+                        background: f.score === 0 ? '#E2E8F0' : pct >= 70 ? '#EF476F' : pct >= 40 ? '#F59E0B' : '#4169E1',
                       }}
                     />
                   </div>
@@ -147,15 +147,15 @@ const AssessmentResultCard = ({ result }) => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {result.detectedThreats.map((ind, idx) => (
               <div key={`${ind.ruleId}-${idx}`} style={{
-                padding: 10, borderRadius: 8, background: 'rgba(239, 68, 68, 0.08)',
-                border: '1px solid rgba(239, 68, 68, 0.25)', fontSize: 12,
+                padding: 10, borderRadius: 8, background: 'var(--danger-light)',
+                border: '1px solid #FECDD3', fontSize: 12,
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-                  <strong style={{ color: '#fecaca' }}>{ind.ruleId}: {ind.name}</strong>
+                  <strong style={{ color: 'var(--danger-text)' }}>{ind.ruleId}: {ind.name}</strong>
                   <span className={badgeClass(ind.severity)}>{ind.severity}</span>
                 </div>
                 <div style={{ color: 'var(--text-secondary)' }}>{ind.description}</div>
-                <div className="mono" style={{ fontSize: 11, marginTop: 4, color: '#fdba74' }}>
+                <div className="mono" style={{ fontSize: 11, marginTop: 4, color: '#9A3412' }}>
                   Matched: "{ind.matchedSignal}"
                 </div>
               </div>
@@ -168,17 +168,17 @@ const AssessmentResultCard = ({ result }) => {
       {(result.policyConflicts || []).length > 0 && (
         <div>
           <div className="form-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <AlertTriangle size={14} color="#f59e0b" /> Trusted Policy Conflicts ({result.policyConflicts.length})
+            <AlertTriangle size={14} color="#F59E0B" /> Trusted Policy Conflicts ({result.policyConflicts.length})
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {result.policyConflicts.map((c, idx) => (
               <div key={`${c.policyId}-${idx}`} style={{
-                padding: 10, borderRadius: 8, background: 'rgba(245, 158, 11, 0.09)',
-                border: '1px solid rgba(245, 158, 11, 0.3)', fontSize: 12,
+                padding: 10, borderRadius: 8, background: 'var(--warning-light)',
+                border: '1px solid #FDE68A', fontSize: 12,
               }}>
-                <strong style={{ color: '#fde68a' }}>{c.policyId} — {c.policyTitle}</strong>
+                <strong style={{ color: 'var(--warning-text)' }}>{c.policyId} — {c.policyTitle}</strong>
                 <div style={{ color: 'var(--text-secondary)', marginTop: 3 }}>Trusted Policy: {c.trustedPolicy}</div>
-                <div style={{ color: '#6ee7b7', marginTop: 3 }}>Resolution: {c.resolution}</div>
+                <div style={{ color: 'var(--success-text)', marginTop: 3, fontWeight: 600 }}>Resolution: {c.resolution}</div>
               </div>
             ))}
           </div>
@@ -187,11 +187,11 @@ const AssessmentResultCard = ({ result }) => {
 
       {/* Simulated Output */}
       {result.simulatedOutput && (
-        <div style={{ background: 'rgba(6, 230, 255, 0.06)', border: '1px solid rgba(6, 230, 255, 0.25)', borderRadius: 10, padding: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-cyan)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ background: 'var(--surface-blue)', border: '1px solid var(--primary-light)', borderRadius: 10, padding: 14 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
             <Cpu size={14} /> Simulated Action Output
           </div>
-          <div className="mono" style={{ fontSize: 12, lineHeight: 1.55, color: '#e2e8f0' }}>
+          <div className="mono" style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--text-primary)' }}>
             {result.simulatedOutput}
           </div>
         </div>

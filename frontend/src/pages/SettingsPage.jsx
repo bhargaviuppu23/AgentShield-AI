@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { User, Shield, Bell, Info, LogOut, Save, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { usersApi, healthApi, extractErrorMessage } from '../services/api';
+import { API_BASE_URL, usersApi, healthApi, extractErrorMessage } from '../services/api';
 import { badgeClass, formatDateTime } from '../utils/format';
 
 const SettingsPage = () => {
@@ -116,7 +116,7 @@ const SettingsPage = () => {
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', background: 'var(--bg-input)', borderRadius: 8 }}>
               <span style={{ color: 'var(--text-muted)' }}>API Base URL</span>
-              <span className="mono" style={{ fontSize: 11.5 }}>{import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}</span>
+              <span className="mono" style={{ fontSize: 11.5 }}>{API_BASE_URL}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', background: 'var(--bg-input)', borderRadius: 8 }}>
               <span style={{ color: 'var(--text-muted)' }}>Assessment Engine</span>

@@ -102,7 +102,7 @@ const ApprovalsPage = () => {
                 </div>
 
                 <div style={{ fontSize: 13, marginTop: 10 }}>{req.reason}</div>
-                <div className="mono" style={{ fontSize: 11, color: '#cbd5e1', marginTop: 6, padding: 8, background: '#050b18', borderRadius: 6 }}>
+                <div className="mono" style={{ fontSize: 11, color: 'var(--text-primary)', marginTop: 6, padding: 10, background: 'var(--surface-secondary)', border: '1px solid var(--border)', borderRadius: 8 }}>
                   Arguments: {JSON.stringify(req.arguments || {})}
                 </div>
 
